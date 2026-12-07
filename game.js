@@ -78,10 +78,64 @@
 
   const SOLID_TILES = new Set(['T', 'M', '~', 'W', 'R', 'X', 'S']);
 
-  /* ---------- 16-bit Web Audio 復古合成音效 ---------- */
+  /* ---------- 16-bit Web Audio 復古合成音效 ＋ 《故人莊・青花詩韻》中國風五聲 BGM ---------- */
+  const LOCAL_BGM_PREF_KEY = 'lesson10_dq_rpg_bgm_v1';
+
+  // G 大調／E 小調中國傳統五聲音階（宮商角徵羽：G A B D E）
+  const PENT_HZ = {
+    B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81,
+    G3: 196.00, A3: 220.00, B3: 246.94, C4: 261.63,
+    D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00,
+    B4: 493.88, D5: 587.33, E5: 659.25, G5: 783.99
+  };
+
+  // 經典江南古風和弦進行（I - V - vi - iii - IV - I - IV - V，每小節 8 個八分音符）
+  const BGM_CHORDS = [
+    ['G3', 'D4', 'G4', 'B4'], // Bar 1: G (I)
+    ['D3', 'A3', 'D4', 'A4'], // Bar 2: D (V)
+    ['E3', 'B3', 'E4', 'G4'], // Bar 3: Em (vi)
+    ['B2', 'B3', 'D4', 'A4'], // Bar 4: Bm7 (iii)
+    ['C3', 'G3', 'C4', 'E4'], // Bar 5: C (IV)
+    ['G3', 'D4', 'G4', 'B4'], // Bar 6: G (I)
+    ['C3', 'G3', 'E4', 'G4'], // Bar 7: C (IV)
+    ['D3', 'A3', 'D4', 'A4']  // Bar 8: D (V)
+  ];
+
+  // 原創 16 小節《故人莊・青花詩韻》主旋律（128 步，每小節 8 步，細膩抒情五聲音階）
+  const BGM_MELODY = [
+    // 1-4 小節：初入田園，細雨翠竹
+    'B4', 'D5', 'E5', 'D5', 'B4', 'A4', 'G4', null,
+    'A4', 'B4', 'D5', null, 'A4', 'G4', 'E4', null,
+    'E4', 'G4', 'A4', 'B4', 'D5', 'B4', 'A4', 'G4',
+    'A4', null, null, null, 'B4', 'A4', 'G4', 'E4',
+    // 5-8 小節：遠山斜影，清溪微風
+    'G4', 'A4', 'B4', 'D5', 'E5', 'G5', 'E5', 'D5',
+    'B4', 'D5', 'B4', 'A4', 'G4', null, null, null,
+    'E4', 'G4', 'A4', 'G4', 'E4', 'G4', 'A4', 'B4',
+    'A4', null, null, null, 'D5', 'B4', 'A4', null,
+    // 9-12 小節：副歌揚起，開軒把酒
+    'D5', 'E5', 'G5', null, 'E5', 'D5', 'B4', 'D5',
+    'A4', 'B4', 'D5', 'E5', 'D5', null, null, null,
+    'E5', 'G5', 'E5', 'D5', 'B4', 'D5', 'E5', 'B4',
+    'A4', 'B4', 'A4', 'G4', 'E4', null, null, null,
+    // 13-16 小節：桑麻重陽，餘韻綿長
+    'G4', 'A4', 'B4', 'D5', 'E5', 'D5', 'B4', 'A4',
+    'G4', 'A4', 'B4', 'D5', 'B4', null, null, null,
+    'E4', 'G4', 'A4', 'B4', 'D5', 'B4', 'A4', 'G4',
+    'A4', 'B4', 'A4', null, 'G4', null, null, null
+  ];
+
   const AudioEngine = {
     ctx: null,
     muted: false,
+    bgmEnabled: true,
+    bgmMode: 'explore', // 'explore' | 'battle'
+    bgmPlaying: false,
+    bgmDucked: false,
+    bgmGain: null,
+    bgmTimer: null,
+    bgmStep: 0,
+    nextNoteTime: 0,
 
     ensureCtx: function () {
       if (this.muted) return null;
@@ -97,7 +151,164 @@
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(function () {});
       }
+      if (this.ctx && !this.bgmGain) {
+        this.bgmGain = this.ctx.createGain();
+        this.bgmGain.gain.setValueAtTime(this.bgmDucked ? 0.04 : 0.18, this.ctx.currentTime);
+        this.bgmGain.connect(this.ctx.destination);
+      }
       return this.ctx;
+    },
+
+    setBgmDucked: function (duck) {
+      this.bgmDucked = !!duck;
+      if (!this.ctx || !this.bgmGain) return;
+      try {
+        const now = this.ctx.currentTime;
+        const target = this.bgmDucked ? 0.04 : 0.18; // 朗讀時壓低至約 22%
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
+        this.bgmGain.gain.linearRampToValueAtTime(target, now + 0.18);
+      } catch (_err) {}
+    },
+
+    // 古箏／琵琶撥弦主旋律合成（快起音＋自然泛音＋低通柔化衰減）
+    playPluck: function (ctx, freq, time, duration, volume, isPipa) {
+      if (!ctx || !this.bgmGain || !freq) return;
+      try {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc1.type = isPipa ? 'sawtooth' : 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, time);
+        osc2.frequency.setValueAtTime(freq * 2, time);
+
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(isPipa ? 0.18 : 0.24, time);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isPipa ? 2800 : 2200, time);
+        filter.frequency.exponentialRampToValueAtTime(isPipa ? 900 : 680, time + duration * 0.65);
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(volume, time + 0.006); // 5-6ms 快起音
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.bgmGain);
+
+        osc1.start(time);
+        osc2.start(time);
+        osc1.stop(time + duration + 0.03);
+        osc2.stop(time + duration + 0.03);
+      } catch (_err) {}
+    },
+
+    // 古琴分解和弦／極輕柔竹笛長音襯底
+    playPadVoice: function (ctx, freq, time, duration, volume, isFlute) {
+      if (!ctx || !this.bgmGain || !freq) return;
+      try {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = isFlute ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isFlute ? 1350 : 880, time);
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(volume, time + (isFlute ? 0.14 : 0.012));
+        gain.gain.exponentialRampToValueAtTime(0.0006, time + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.bgmGain);
+
+        osc.start(time);
+        osc.stop(time + duration + 0.04);
+      } catch (_err) {}
+    },
+
+    scheduleBgmStep: function (stepIdx, time) {
+      const ctx = this.ctx;
+      if (!ctx || !this.bgmEnabled || this.muted) return;
+      const isBattle = this.bgmMode === 'battle';
+      const barIdx = Math.floor(stepIdx / 8) % 8;
+      const beatStep = stepIdx % 8;
+      const chord = BGM_CHORDS[barIdx];
+
+      // 1. 主旋律（古箏／戰鬥時切換為明快琵琶）
+      const melKey = BGM_MELODY[stepIdx % BGM_MELODY.length];
+      if (melKey && PENT_HZ[melKey]) {
+        const melDur = isBattle ? 0.42 : 1.05;
+        const melVol = isBattle ? 0.24 : 0.26;
+        this.playPluck(ctx, PENT_HZ[melKey], time, melDur, melVol, isBattle);
+      }
+
+      // 2. 古琴分解和弦伴奏（每 2 步一顆分解音；戰鬥時加雙倍節奏脈動）
+      if (beatStep % 2 === 0) {
+        const arpNote = chord[(beatStep / 2) % chord.length];
+        this.playPadVoice(ctx, PENT_HZ[arpNote], time, isBattle ? 0.35 : 0.72, isBattle ? 0.14 : 0.12, false);
+      } else if (isBattle && (beatStep === 3 || beatStep === 7)) {
+        // 戰鬥琵琶切分律動
+        this.playPluck(ctx, PENT_HZ[chord[1]], time, 0.2, 0.08, true);
+      }
+
+      // 3. 探索模式極輕柔竹笛長音襯底（每小節第 1 拍）
+      if (!isBattle && beatStep === 0) {
+        const fluteNote = chord[3] || chord[2];
+        this.playPadVoice(ctx, PENT_HZ[fluteNote] * 2, time, 2.2, 0.045, true);
+      }
+    },
+
+    startBgm: function (mode) {
+      if (mode) this.bgmMode = mode;
+      if (!this.bgmEnabled || this.muted) return;
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+
+      if (this.bgmPlaying) return;
+      this.bgmPlaying = true;
+      this.nextNoteTime = ctx.currentTime + 0.06;
+
+      const self = this;
+      this.bgmTimer = setInterval(function () {
+        if (!self.bgmPlaying || !self.bgmEnabled || self.muted || document.hidden) return;
+        const c = self.ctx;
+        if (!c || c.state !== 'running') return;
+        if (self.nextNoteTime < c.currentTime - 0.15) {
+          self.nextNoteTime = c.currentTime + 0.04;
+        }
+        const stepSec = self.bgmMode === 'battle' ? 0.285 : 0.357; // 戰鬥 ~105 BPM，探索 ~84 BPM
+        while (self.nextNoteTime < c.currentTime + 0.22) {
+          self.scheduleBgmStep(self.bgmStep, self.nextNoteTime);
+          self.nextNoteTime += stepSec;
+          self.bgmStep = (self.bgmStep + 1) % BGM_MELODY.length;
+        }
+      }, 90);
+    },
+
+    stopBgm: function () {
+      this.bgmPlaying = false;
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    },
+
+    setBgmMode: function (mode) {
+      if (this.bgmMode === mode) return;
+      this.bgmMode = mode;
+      if (this.bgmEnabled && !this.muted && !this.bgmPlaying) {
+        this.startBgm(mode);
+      }
     },
 
     tone: function (freq, duration, type, volume, delay) {
@@ -868,6 +1079,7 @@
 
   function stopDialogSpeech() {
     state.isSpeaking = false;
+    AudioEngine.setBgmDucked(false);
     const ttsBtn = document.getElementById('dialogTtsBtn');
     if (ttsBtn) {
       ttsBtn.classList.remove('is-speaking');
@@ -898,6 +1110,7 @@
       utter.lang = 'zh-TW';
       utter.rate = state.dialogSpeed === 'slow' ? 0.84 : (state.dialogSpeed === 'normal' ? 0.96 : 1.1);
       state.isSpeaking = true;
+      AudioEngine.setBgmDucked(true);
       const ttsBtn = document.getElementById('dialogTtsBtn');
       if (ttsBtn) {
         ttsBtn.classList.add('is-speaking');
@@ -1046,6 +1259,7 @@
     if (!monster) return;
 
     AudioEngine.playEncounter();
+    AudioEngine.setBgmMode('battle');
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
     state.heldDir = null;
     state.moving = null;
@@ -1319,6 +1533,7 @@
       state.clearedAt = Date.now();
       state.elapsedSec = Math.max(1, Math.floor((state.clearedAt - state.startedAt) / 1000));
     }
+    AudioEngine.setBgmMode('explore');
     AudioEngine.playClearFanfare();
     saveAndSyncPlayer();
     updateHud();
@@ -1865,6 +2080,7 @@
     if (titleOv) titleOv.classList.add('hidden');
 
     AudioEngine.playClue();
+    AudioEngine.startBgm('explore');
     saveAndSyncPlayer();
     updateHud();
 
@@ -2164,6 +2380,26 @@
       if (target.id === 'audioToggleBtn') {
         AudioEngine.muted = !AudioEngine.muted;
         target.textContent = AudioEngine.muted ? '🔇 靜音中' : '🔊 音效開';
+        if (AudioEngine.muted) {
+          AudioEngine.stopBgm();
+        } else if (AudioEngine.bgmEnabled && state.started) {
+          AudioEngine.startBgm(state.battle ? 'battle' : 'explore');
+        }
+        return;
+      }
+      if (target.id === 'bgmToggleBtn') {
+        AudioEngine.bgmEnabled = !AudioEngine.bgmEnabled;
+        try {
+          localStorage.setItem(LOCAL_BGM_PREF_KEY, AudioEngine.bgmEnabled ? '1' : '0');
+        } catch (_err) {}
+        target.textContent = AudioEngine.bgmEnabled ? '🎵 配樂開' : '🎵 配樂關';
+        if (AudioEngine.bgmEnabled && !AudioEngine.muted) {
+          AudioEngine.startBgm(state.battle ? 'battle' : 'explore');
+          showToast('🎵 已開啟《故人莊・青花詩韻》中國風配樂');
+        } else {
+          AudioEngine.stopBgm();
+          showToast('🎵 已暫停背景配樂');
+        }
         return;
       }
       if (target.id === 'openNotebookBtn' || target.id === 'quickNotebookBtn') {
@@ -2243,6 +2479,7 @@
           renderBattleOverlay();
         } else if (cmd === 'flee') {
           state.battle = null;
+          AudioEngine.setBgmMode('explore');
           renderBattleOverlay();
           showToast('已撤退回地圖，可以繼續調查線索！');
         } else if (cmd === 'back_menu') {
@@ -2265,11 +2502,13 @@
       }
       if (target.id === 'battleCloseBtn') {
         state.battle = null;
+        AudioEngine.setBgmMode('explore');
         renderBattleOverlay();
         return;
       }
       if (target.id === 'battleInstantEndingBtn') {
         state.battle = null;
+        AudioEngine.setBgmMode('explore');
         renderBattleOverlay();
         triggerGameClear();
         return;
@@ -2279,6 +2518,7 @@
         state.px = 4;
         state.py = 21;
         state.battle = null;
+        AudioEngine.setBgmMode('explore');
         renderBattleOverlay();
         updateHud();
         saveAndSyncPlayer();
@@ -2301,6 +2541,14 @@
       const savedSpeed = localStorage.getItem(LOCAL_DIALOG_SPEED_KEY);
       if (savedSpeed && DIALOG_SPEEDS[savedSpeed]) {
         state.dialogSpeed = savedSpeed;
+      }
+      const savedBgm = localStorage.getItem(LOCAL_BGM_PREF_KEY);
+      if (savedBgm === '0') {
+        AudioEngine.bgmEnabled = false;
+      }
+      const bgmBtn = document.getElementById('bgmToggleBtn');
+      if (bgmBtn) {
+        bgmBtn.textContent = AudioEngine.bgmEnabled ? '🎵 配樂開' : '🎵 配樂關';
       }
     } catch (_err) {}
     buildPixelCache();
