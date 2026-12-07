@@ -611,76 +611,89 @@
       grid[y][0] = T.TREE;
       grid[y][MAP_W - 1] = T.TREE;
     }
-    fillRect(1, 1, 23, 2, T.MOUNTAIN);
+    fillRect(1, 1, 20, 2, T.MOUNTAIN);
+    fillRect(22, 1, 23, 3, T.MOUNTAIN); // 封閉北橋北端，強迫過橋後只能向南走
     fillRect(25, 1, 40, 1, T.MOUNTAIN);
 
-    // 2. 中央南北向清溪水路（x=24）＋兩座木橋（y=7..8 與 y=18..19）
-    fillRect(24, 1, 24, MAP_H - 2, T.WATER);
-    grid[7][24] = T.BRIDGE;
-    grid[8][24] = T.BRIDGE;
-    grid[18][24] = T.BRIDGE;
-    grid[19][24] = T.BRIDGE;
+    // 2. 中央南北向清溪水路（x=21），僅在 y=5 設唯一「青山木橋」（封死南橋捷徑）
+    fillRect(21, 1, 21, MAP_H - 2, T.WATER);
+    grid[5][21] = T.BRIDGE;
 
-    // 3. 襄陽城（11×11 正方形城牆 x=1..11, y=14..24，中央廣場出發點 (6,19)，東側唯一城門 (11,19)）
+    // 3. 第一站（西南）：11×11 正方形襄陽城（x=1..11, y=14..24），正中央 (6,19) 出發，東門 (11,19) 唯一出口
     fillRect(1, 14, 11, 24, T.CITY_WALL);
     fillRect(2, 15, 10, 23, T.PLAZA);
     fillRect(6, 16, 6, 22, T.PATH);
     fillRect(3, 19, 10, 19, T.PATH);
-    fillRect(5, 18, 7, 20, T.PLAZA); // 城中出發廣場維持開闊青石地磚
-    // 城內西北側孟宅院落裝飾（不擋路）
+    fillRect(5, 18, 7, 20, T.PLAZA);
     fillRect(2, 15, 4, 15, T.ROOF);
     fillRect(2, 16, 4, 16, T.WALL);
     grid[16][3] = T.DOOR;
-    // 唯一東側城門出口
     grid[19][11] = T.CITY_GATE;
 
-    // 3b. 區域一（城東外：村邊綠樹林與官道）
-    fillRect(12, 19, 24, 19, T.PATH); // 出城門直通南木橋
-    fillRect(14, 15, 22, 17, T.TALL_GRASS); // 城郊草叢遇詩體史萊姆
-    fillRect(14, 20, 17, 22, T.TALL_GRASS);
-    fillRect(19, 19, 20, 22, T.PATH);
-    grid[17][16] = T.TREE; // 村邊千年古樹
-    grid[21][20] = T.STELE; // 王維《鹿柴》詩碑
+    // 第一站城東郊：王維《鹿柴》詩碑、史萊姆草叢與北上官道（y=13 樹林隔離僅留 x=15..16 通路）
+    fillRect(13, 14, 20, 18, T.TALL_GRASS);
+    fillRect(12, 19, 18, 19, T.PATH);
+    fillRect(15, 13, 16, 19, T.PATH); // 唯一北上進入第二站通道
+    fillRect(17, 19, 19, 21, T.PATH);
+    grid[21][19] = T.STELE; // 王維《鹿柴》詩碑
+    fillRect(1, 13, 14, 13, T.TREE);
+    fillRect(17, 13, 20, 13, T.TREE);
 
-    // 4. 區域二（西北：郭外青山坡）
-    fillRect(13, 4, 22, 13, T.TALL_GRASS);
-    fillRect(2, 4, 6, 11, T.TREE);
-    fillRect(8, 4, 11, 11, T.TREE);
-    fillRect(14, 7, 23, 7, T.PATH); // 貫通至北木橋
-    fillRect(14, 7, 15, 19, T.PATH); // 連接區域一與區域二
-    grid[6][13] = T.STELE; // 城郭石碑
-    grid[5][19] = T.MOUNTAIN;
-    grid[5][20] = T.MOUNTAIN;
+    // 4. 第二站（西北 x=1..20, y=1..12）：綠樹村邊合 ➔ 青山郭外斜 ➔ 過青山木橋 (21,5)
+    fillRect(2, 4, 5, 12, T.TREE);
+    fillRect(10, 9, 12, 11, T.TREE);
+    fillRect(7, 5, 18, 9, T.TALL_GRASS);
+    fillRect(15, 7, 16, 12, T.PATH); // 承接第一站北上路線
+    fillRect(13, 10, 15, 10, T.PATH); // 往西探訪村邊千年古樹
+    grid[10][12] = T.TREE; // 村邊千年古樹
+    fillRect(8, 7, 16, 7, T.PATH);
+    fillRect(8, 5, 9, 7, T.PATH);
+    fillRect(8, 5, 20, 5, T.PATH); // 青山山腰大道直達青山木橋 (21,5)
+    fillRect(17, 5, 20, 6, T.PATH);
+    grid[4][7] = T.MOUNTAIN;
+    grid[4][8] = T.MOUNTAIN;
+    grid[4][9] = T.STELE; // 城郭石碑
 
-    // 5. 區域三（東南：場圃、桑麻田與農莊木屋）
-    fillRect(25, 19, 34, 19, T.PATH);
-    fillRect(27, 20, 31, 22, T.THRESHING); // 曬穀場圃
-    fillRect(27, 14, 32, 17, T.FIELD);     // 桑麻田
-    fillRect(26, 13, 33, 13, T.PATH);
-    fillRect(33, 12, 33, 19, T.PATH);      // 往北通往菊花坡
-    // 農莊木屋（含開軒窗景）
-    fillRect(34, 15, 39, 16, T.ROOF);
-    fillRect(34, 17, 39, 18, T.WALL);
-    grid[18][35] = T.WINDOW; // 開軒木窗
-    grid[18][37] = T.DOOR;
+    // 5. 東岸防跳關隔離屏障（x=24 縱向山脈 y=1..12 ＋ y=12 橫向山溪屏障，僅 x=38 設「重陽花橋」）
+    fillRect(24, 1, 24, 12, T.MOUNTAIN);
+    fillRect(25, 12, 36, 12, T.MOUNTAIN);
+    grid[12][37] = T.WATER;
+    grid[12][38] = T.BRIDGE; // 唯一通往第四站「重陽花橋」
+    grid[12][39] = T.WATER;
+    grid[12][40] = T.TREE;
 
-    // 6. 區域四（東北：重陽菊花坡與故人莊正門）
-    fillRect(25, 7, 35, 7, T.PATH);
-    fillRect(33, 7, 33, 13, T.PATH);
-    fillRect(27, 4, 34, 10, T.FLOWER); // 金黃菊花叢
-    fillRect(28, 7, 37, 7, T.PATH);    // 菊花大道（確保中間通路好走）
-    fillRect(35, 5, 37, 7, T.PATH);
-    grid[9][28] = T.STELE; // 重陽日曆木牌
+    // 第三站（東南 x=22..40, y=13..24）：過橋南下 ➔ 開軒木屋 ➔ 場圃與桑麻田 ➔ 東側北上花橋
+    fillRect(22, 5, 23, 17, T.PATH); // 青山木橋東端強制南下走廊
+    fillRect(22, 17, 38, 17, T.PATH); // 農莊橫貫大道
+    // 農莊開軒木屋（開軒面朝南方場圃）
+    fillRect(26, 14, 31, 15, T.ROOF);
+    fillRect(26, 16, 31, 16, T.WALL);
+    grid[16][27] = T.WINDOW; // 開軒木窗
+    grid[16][29] = T.DOOR;
+    // 場圃與桑麻田（木屋南側）
+    fillRect(25, 19, 29, 22, T.THRESHING); // 曬穀場圃
+    fillRect(31, 19, 36, 22, T.FIELD);     // 桑麻田
+    fillRect(30, 17, 30, 22, T.PATH);
+    fillRect(31, 18, 36, 18, T.PATH);
+    fillRect(37, 13, 38, 17, T.PATH); // 第三站最東側北上通往重陽花橋 (38,12)
+
+    // 6. 第四站（東北 x=25..40, y=1..11）：重陽菊花田與故人莊（最後一站）
+    fillRect(26, 4, 38, 10, T.FLOWER); // 金黃菊花叢
+    fillRect(38, 7, 38, 11, T.PATH);   // 重陽花橋北上入口
+    fillRect(29, 7, 38, 7, T.PATH);    // 菊花大道往西走向故人莊
+    fillRect(35, 8, 38, 9, T.PATH);
+    grid[9][35] = T.STELE; // 重陽日曆木牌
     // 故人莊主宅正門
-    fillRect(35, 2, 39, 2, T.ROOF);
-    fillRect(35, 3, 39, 3, T.WALL);
-    grid[3][37] = T.DOOR;
-    grid[3][36] = T.WINDOW;
-    grid[3][38] = T.WINDOW;
+    fillRect(27, 2, 31, 2, T.ROOF);
+    fillRect(27, 3, 31, 3, T.WALL);
+    grid[3][29] = T.DOOR;
+    grid[3][28] = T.WINDOW;
+    grid[3][30] = T.WINDOW;
+    fillRect(29, 4, 29, 7, T.PATH);
 
     state.map = grid;
 
-    // 互動線索物件與 NPC 定義（8 枚詩意碎片 + 結局老友）
+    // 互動線索物件與 NPC 定義（嚴格依 1 ➔ 2 ➔ 3 ➔ 4 詩句順序排列）
     state.interactables = [
       {
         id: 'clue_1_npc',
@@ -692,73 +705,73 @@
         name: '襄陽城門守衛'
       },
       {
+        id: 'clue_4_stele',
+        clueId: 'clue_4',
+        x: 19,
+        y: 21,
+        spriteKey: null,
+        zone: '襄陽東郊詩碑林',
+        name: '王維《鹿柴》詩碑'
+      },
+      {
         id: 'clue_2_tree',
         clueId: 'clue_2',
-        x: 16,
-        y: 17,
+        x: 12,
+        y: 10,
         spriteKey: null, // 地圖上的古樹磚
         zone: '村邊綠樹林',
         name: '村邊千年古樹'
       },
       {
-        id: 'clue_4_stele',
-        clueId: 'clue_4',
-        x: 20,
-        y: 21,
-        spriteKey: null,
-        zone: '城郊詩碑林',
-        name: '王維《鹿柴》詩碑'
-      },
-      {
         id: 'clue_3_herdboy',
         clueId: 'clue_3',
-        x: 14,
-        y: 6,
+        x: 10,
+        y: 4,
         spriteKey: 'npc_herdboy',
-        zone: '郭外青山坡',
+        zone: '青山郭外斜',
         name: '城郭石碑與牧童'
+      },
+      {
+        id: 'clue_5_window',
+        clueId: 'clue_5',
+        x: 27,
+        y: 16,
+        spriteKey: null,
+        zone: '農莊開軒木屋',
+        name: '木屋開軒窗景'
       },
       {
         id: 'clue_6_farmer',
         clueId: 'clue_6',
-        x: 29,
-        y: 18,
+        x: 33,
+        y: 19,
         spriteKey: 'npc_farmer',
         zone: '場圃與桑麻田',
         name: '老農夫與桑麻田埂'
       },
       {
-        id: 'clue_5_window',
-        clueId: 'clue_5',
-        x: 35,
-        y: 18,
-        spriteKey: null,
-        zone: '農莊木屋',
-        name: '木屋開軒窗景'
-      },
-      {
         id: 'clue_7_calendar',
         clueId: 'clue_7',
-        x: 28,
+        x: 35,
         y: 9,
         spriteKey: null,
-        zone: '重陽菊花坡前',
+        zone: '重陽菊花田',
         name: '木屋牆上重陽日曆'
       },
       {
         id: 'clue_8_flower',
         clueId: 'clue_8',
-        x: 31,
-        y: 5,
+        x: 32,
+        y: 6,
         spriteKey: null,
-        zone: '金色菊花叢',
+        zone: '重陽菊花田',
         name: '金色菊花叢與約定木牌'
       },
       {
         id: 'ending_friend',
         clueId: null,
         isFriend: true,
-        x: 37,
+        x: 29,
         y: 4,
         spriteKey: 'npc_friend',
         zone: '故人莊正門',
@@ -766,24 +779,26 @@
       }
     ];
 
-    // 5 隻地圖巡邏／守門怪物（靠近按 A 或撞上即開戰；打敗後消失不重複阻擋）
+    // 5 隻地圖巡邏／守門怪物（依 1 ➔ 2 ➔ 3 ➔ 4 順序配置）
     state.mapMonsters = [
-      { monsterId: 'slime', x: 18, y: 15 },
-      { monsterId: 'bat', x: 21, y: 7 },
-      { monsterId: 'farm_spirit', x: 31, y: 16 },
-      { monsterId: 'twin_golem', x: 33, y: 12 },
-      { monsterId: 'boss_chrysanthemum', x: 36, y: 6 }
+      { monsterId: 'slime', x: 17, y: 16 },
+      { monsterId: 'bat', x: 19, y: 6 },
+      { monsterId: 'farm_spirit', x: 35, y: 20 },
+      { monsterId: 'twin_golem', x: 37, y: 15 },
+      { monsterId: 'boss_chrysanthemum', x: 29, y: 6 }
     ];
   }
 
   function getZoneInfo(x, y) {
     if (x >= 1 && x <= 11 && y >= 14 && y <= 24) {
-      return { id: 'city', name: '襄陽城中央廣場', monsterId: null };
+      return { id: 'city', name: '1. 襄陽城中央廣場', monsterId: null };
     }
-    if (x <= 23 && y >= 14) return { id: 'zone1', name: '襄陽城門外・村邊綠樹林', monsterId: 'slime' };
-    if (x <= 23 && y < 14) return { id: 'zone2', name: '郭外青山坡', monsterId: 'bat' };
-    if (x >= 24 && y >= 13) return { id: 'zone3', name: '場圃、桑麻與開軒木屋', monsterId: 'farm_spirit' };
-    return { id: 'zone4', name: '重陽菊花坡與故人莊', monsterId: 'boss_chrysanthemum' };
+    if (x <= 20 && y >= 13) return { id: 'zone1', name: '1. 襄陽東郊・詩碑林', monsterId: 'slime' };
+    if (x <= 20 && y < 13) return { id: 'zone2', name: '2. 綠樹村邊・青山郭外斜', monsterId: 'bat' };
+    if ((x >= 21 && x <= 23 && y <= 12) || (x >= 21 && y >= 13)) {
+      return { id: 'zone3', name: '3. 開軒面場圃・把酒話桑麻', monsterId: 'farm_spirit' };
+    }
+    return { id: 'zone4', name: '4. 重陽菊花田・故人莊', monsterId: 'boss_chrysanthemum' };
   }
 
   function isTileWalkable(x, y) {
@@ -944,12 +959,16 @@
 
     // 5. 地標小路牌標籤（方便師生認出方位）
     const landmarks = [
-      { x: 6, y: 14, text: '襄陽城' },
-      { x: 11, y: 18, text: '東城門' },
-      { x: 13, y: 5, text: '郭外青山' },
-      { x: 29, y: 22, text: '場圃桑麻' },
-      { x: 36, y: 14, text: '開軒木屋' },
-      { x: 37, y: 1, text: '故人莊' }
+      { x: 6, y: 14, text: '1. 襄陽城' },
+      { x: 11, y: 18, text: '東城門 ➔' },
+      { x: 12, y: 9, text: '2. 綠樹村邊' },
+      { x: 14, y: 4, text: '青山郭外斜 ➔' },
+      { x: 21, y: 4, text: '青山木橋' },
+      { x: 29, y: 14, text: '3. 開軒木屋' },
+      { x: 31, y: 22, text: '場圃與桑麻' },
+      { x: 38, y: 11, text: '重陽花橋 ⬆' },
+      { x: 34, y: 8, text: '4. 重陽菊花田' },
+      { x: 29, y: 1, text: '故人莊' }
     ];
     ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
@@ -2149,8 +2168,8 @@
     if (Object.keys(state.cluesFound).length === 0) {
       openDialog('故人邀請函', [
         (state.data.meta && state.data.meta.openingNarration) ||
-          '你身處四方城牆圍繞的「襄陽城」正中央廣場，手中握著老朋友的邀請函！',
-        '請向東前往「襄陽城東門」與守衛對話並出城，沿途收集 8 枚《詩意碎片》，再挑戰東北方「故人莊」前的重陽菊花精 Boss 吧！'
+          '你身處四方城牆圍繞的「襄陽城」正中央廣場，準備依《過故人莊》詩句順序展開四站冒險！',
+        '路線指引：1.襄陽東門出城 ➔ 2.北上綠樹青山過木橋 ➔ 3.南下開軒面場圃・話桑麻 ➔ 4.東側重陽花橋北上菊花田與故人莊！'
       ]);
     }
   }
@@ -2679,8 +2698,15 @@
       if (saved.roomCode === initialRoom && saved.elapsedSec > 0) {
         state.seatOrGroup = saved.seatOrGroup || '第 1 組';
         state.playerName = saved.playerName || '';
-        state.px = Number.isInteger(saved.px) ? saved.px : 6;
-        state.py = Number.isInteger(saved.py) ? saved.py : 19;
+        const savedPx = Number.isInteger(saved.px) ? saved.px : 6;
+        const savedPy = Number.isInteger(saved.py) ? saved.py : 19;
+        if (isTileWalkable(savedPx, savedPy)) {
+          state.px = savedPx;
+          state.py = savedPy;
+        } else {
+          state.px = 6;
+          state.py = 19;
+        }
         state.dir = saved.dir || 'down';
         state.hp = Number(saved.hp || 100);
         state.mp = Number(saved.mp || 30);
