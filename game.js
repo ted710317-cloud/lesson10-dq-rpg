@@ -1,0 +1,2074 @@
+/**
+ * 過故人莊勇者傳｜SFC《勇者鬥惡龍》風格 2D RPG 主引擎
+ * 檔案：d:\padlet\lesson10_dq_rpg\game.js
+ *
+ * 依賴全域資料：
+ *   - window.DQ_POEM_RPG_DATA (rpg_data.js)
+ *   - window.PIXEL_ART         (pixel_art.js)
+ *
+ * Firebase RTDB 路徑：
+ *   /lingyi_607/lesson10_dq_rpg/rooms/{roomCode}/players/{playerId}
+ *   /lingyi_607/lesson10_dq_rpg/rooms/{roomCode}/control
+ */
+(function () {
+  'use strict';
+
+  /* ---------- Firebase 與常數 ---------- */
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyA-5cxuRMNKRftvKcJ7MB2EpQa2A6K0NxU',
+    authDomain: 'lingyi-607.firebaseapp.com',
+    databaseURL: 'https://lingyi-607-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'lingyi-607',
+    storageBucket: 'lingyi-607.firebasestorage.app',
+    messagingSenderId: '834382942899',
+    appId: '1:834382942899:web:5b4b2192c1875ee995d6c6',
+    measurementId: 'G-00K9V4RPP0'
+  };
+
+  const RTDB_BASE = 'lingyi_607/lesson10_dq_rpg/rooms';
+  const LOCAL_SAVE_KEY = 'lesson10_dq_rpg_save_v1';
+  const LOCAL_CLIENT_ID_KEY = 'lesson10_dq_rpg_client_id_v1';
+  const LOCAL_ROOM_PREFIX = 'lesson10_dq_rpg_room_v1_';
+
+  const MAP_W = 36;
+  const MAP_H = 26;
+  const SRC_TILE = 16;
+  const DRAW_TILE = 32; // 2x crisp pixel scaling on 640x400 canvas (20 x 12.5 tiles visible)
+  const CANVAS_W = 640;
+  const CANVAS_H = 400;
+  const STEP_DURATION_MS = 165;
+  const GRASS_ENCOUNTER_STEPS = 10;
+
+  // 地磚代號對照表
+  const T = {
+    GRASS: '.',
+    TALL_GRASS: ',',
+    TREE: 'T',
+    MOUNTAIN: 'M',
+    PATH: 'p',
+    WATER: '~',
+    BRIDGE: '=',
+    FIELD: 'F',
+    THRESHING: 'H',
+    WALL: 'W',
+    ROOF: 'R',
+    DOOR: 'D',
+    WINDOW: 'X',
+    FLOWER: '*',
+    STELE: 'S'
+  };
+
+  const TILE_KEY_MAP = {
+    '.': 'grass',
+    ',': 'tall_grass',
+    'T': 'tree',
+    'M': 'mountain',
+    'p': 'path',
+    '~': 'water',
+    '=': 'bridge',
+    'F': 'field',
+    'H': 'threshing',
+    'W': 'wall',
+    'R': 'roof',
+    'D': 'door',
+    'X': 'window_xuan',
+    '*': 'flower_chrys',
+    'S': 'stele'
+  };
+
+  const SOLID_TILES = new Set(['T', 'M', '~', 'W', 'R', 'X', 'S']);
+
+  /* ---------- 16-bit Web Audio 復古合成音效 ---------- */
+  const AudioEngine = {
+    ctx: null,
+    muted: false,
+
+    ensureCtx: function () {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        try {
+          this.ctx = new Ctor();
+        } catch (_err) {
+          return null;
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(function () {});
+      }
+      return this.ctx;
+    },
+
+    tone: function (freq, duration, type, volume, delay) {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      try {
+        const start = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'square';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(volume || 0.06, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch (_err) {}
+    },
+
+    playCursor: function () {
+      this.tone(660, 0.045, 'square', 0.04, 0);
+    },
+
+    playDialog: function () {
+      this.tone(520, 0.03, 'triangle', 0.035, 0);
+    },
+
+    playStep: function () {
+      this.tone(170, 0.035, 'triangle', 0.02, 0);
+    },
+
+    playClue: function () {
+      this.tone(523.25, 0.09, 'square', 0.055, 0);
+      this.tone(659.25, 0.09, 'square', 0.055, 0.09);
+      this.tone(783.99, 0.09, 'square', 0.055, 0.18);
+      this.tone(1046.5, 0.22, 'square', 0.06, 0.27);
+    },
+
+    playEncounter: function () {
+      const notes = [330, 294, 330, 392, 440, 523];
+      const self = this;
+      notes.forEach(function (n, idx) {
+        self.tone(n, 0.06, 'sawtooth', 0.05, idx * 0.05);
+      });
+    },
+
+    playHit: function () {
+      this.tone(440, 0.06, 'square', 0.06, 0);
+      this.tone(660, 0.08, 'square', 0.06, 0.05);
+      this.tone(880, 0.14, 'square', 0.06, 0.11);
+    },
+
+    playWrong: function () {
+      this.tone(210, 0.12, 'sawtooth', 0.06, 0);
+      this.tone(155, 0.22, 'sawtooth', 0.06, 0.12);
+    },
+
+    playHeal: function () {
+      this.tone(523, 0.08, 'triangle', 0.06, 0);
+      this.tone(659, 0.08, 'triangle', 0.06, 0.08);
+      this.tone(784, 0.18, 'triangle', 0.06, 0.16);
+    },
+
+    playVictory: function () {
+      const seq = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const durs = [0.1, 0.1, 0.1, 0.2, 0.1, 0.32];
+      let t = 0;
+      const self = this;
+      seq.forEach(function (f, i) {
+        self.tone(f, durs[i], 'square', 0.06, t);
+        t += durs[i] + 0.02;
+      });
+    },
+
+    playClearFanfare: function () {
+      const seq = [523.25, 523.25, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+      const durs = [0.1, 0.1, 0.1, 0.14, 0.14, 0.12, 0.14, 0.45];
+      let t = 0;
+      const self = this;
+      seq.forEach(function (f, i) {
+        self.tone(f, durs[i], 'square', 0.065, t);
+        t += durs[i] + 0.03;
+      });
+    }
+  };
+
+  /* ---------- 遊戲狀態 ---------- */
+  const state = {
+    data: null,
+    art: null,
+    sprites: { tiles: {}, meng: {}, npcs: {}, monsters: {} },
+
+    // 玩家身分與教室連線
+    clientId: '',
+    roomCode: '607',
+    seatOrGroup: '第 1 組',
+    playerName: '',
+    started: false,
+    status: 'exploring', // 'exploring' | 'cleared'
+    startedAt: 0,
+    elapsedSec: 0,
+    clearedAt: null,
+    lastSyncSec: -10,
+
+    // 地圖與主角位置
+    map: [],
+    zones: [],
+    interactables: [],
+    mapMonsters: [],
+    px: 4,
+    py: 21,
+    dir: 'down',
+    stepFrame: 0,
+    moving: null, // { fromX, fromY, toX, toY, startMs }
+    heldDir: null,
+    grassSteps: 0,
+
+    // 勇者數值與收集進度
+    hp: 100,
+    maxHp: 100,
+    mp: 30,
+    maxMp: 30,
+    items: { jishu_riceball: 2, bamboo_pouch: 2 },
+    cluesFound: {},       // { clue_1: true, ... }
+    monstersDefeated: {}, // { slime: true, ... }
+    answeredQIds: {},     // { slime_q1: true, ... }
+    wrongCount: 0,
+
+    // UI 覆蓋層狀態
+    dialog: null,  // { speaker, lines, index, fullText, shownChars, onComplete }
+    battle: null,  // 戰鬥物件
+    modalType: null, // null | 'notebook' | 'teacher' | 'qr' | 'victory'
+    notebookTab: 'poem', // 'poem' | 'clues' | 'readings'
+
+    // 同步與排行榜
+    remotePlayers: {},
+    roomControl: { resetVersion: 0, updatedAt: 0 },
+    localResetVersion: 0,
+    rtdb: null,
+    rtdbRoomRef: null,
+    broadcastChannel: null
+  };
+
+  /* ---------- 工具函式 ---------- */
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(Number(sec || 0)));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+  }
+
+  function sanitizeRoomCode(raw) {
+    const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    return cleaned || (state.data && state.data.meta && state.data.meta.recommendedRoomCode) || '607';
+  }
+
+  function formatAncientHtml(rawText) {
+    let html = escapeHtml(rawText || '');
+    // 高亮「字（注音）」或「字 ㄒㄧㄚˊ」
+    html = html.replace(/([斜還過具黍圃軒就場柴郭合家麻花重])（([^）]+)）/g, function (_, ch, zy) {
+      return '<span class="ancient-ruby">' + ch + ' <span class="zhuyin-tag">' + zy + '</span></span>';
+    });
+    html = html.replace(/斜\s*(ㄒㄧㄚˊ)/g, '<span class="ancient-ruby">斜 <span class="zhuyin-tag">$1</span></span>');
+    html = html.replace(/還\s*(ㄏㄞˊ)/g, '<span class="ancient-ruby">還 <span class="zhuyin-tag">$1</span></span>');
+    return html;
+  }
+
+  function showToast(msg) {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 260);
+    }, 3000);
+  }
+
+  function getOrCreateClientId() {
+    try {
+      let id = localStorage.getItem(LOCAL_CLIENT_ID_KEY);
+      if (!id) {
+        id = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        localStorage.setItem(LOCAL_CLIENT_ID_KEY, id);
+      }
+      return id;
+    } catch (_err) {
+      return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+  }
+
+  function computeScore() {
+    // 8 枚詩意碎片 × 5 分 = 40 分；4 隻精怪 × 10 分 = 40 分；最終 Boss = 20 分（合計 100 分）
+    const clueCount = Object.keys(state.cluesFound).filter(function (k) { return !!state.cluesFound[k]; }).length;
+    let monsterPts = 0;
+    (state.data ? state.data.monsters : []).forEach(function (m) {
+      if (state.monstersDefeated[m.id]) {
+        monsterPts += m.isBoss ? 20 : 10;
+      }
+    });
+    return Math.min(100, clueCount * 5 + monsterPts);
+  }
+
+  /* ---------- 點陣精靈快取 ---------- */
+  function matrixToCanvas(matrix, palette) {
+    const h = matrix.length;
+    const w = matrix[0] ? matrix[0].length : 16;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    for (let y = 0; y < h; y += 1) {
+      const row = matrix[y];
+      for (let x = 0; x < w; x += 1) {
+        const ch = row[x];
+        if (!ch || ch === '.' || ch === ' ') continue;
+        const color = palette[ch];
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    return c;
+  }
+
+  function buildPixelCache() {
+    const pa = state.art;
+    if (!pa) return;
+    const pal = pa.palette || {};
+    Object.keys(pa.tiles || {}).forEach(function (k) {
+      state.sprites.tiles[k] = matrixToCanvas(pa.tiles[k], pal);
+    });
+    const meng = (pa.sprites && pa.sprites.meng) || {};
+    ['down', 'up', 'left', 'right'].forEach(function (dir) {
+      state.sprites.meng[dir] = (meng[dir] || []).map(function (mat) {
+        return matrixToCanvas(mat, pal);
+      });
+    });
+    ['npc_guard', 'npc_herdboy', 'npc_farmer', 'npc_friend'].forEach(function (k) {
+      if (pa.sprites && pa.sprites[k]) {
+        state.sprites.npcs[k] = matrixToCanvas(pa.sprites[k], pal);
+      }
+    });
+    Object.keys(pa.monsters || {}).forEach(function (k) {
+      state.sprites.monsters[k] = matrixToCanvas(pa.monsters[k], pal);
+    });
+  }
+
+  /* ---------- 36×26 四大連貫區域地圖建構 ---------- */
+  function buildWorldMap() {
+    const grid = [];
+    for (let y = 0; y < MAP_H; y += 1) {
+      const row = new Array(MAP_W).fill(T.GRASS);
+      grid.push(row);
+    }
+
+    function fillRect(x0, y0, x1, y1, tile) {
+      for (let y = y0; y <= y1; y += 1) {
+        for (let x = x0; x <= x1; x += 1) {
+          if (y >= 0 && y < MAP_H && x >= 0 && x < MAP_W) grid[y][x] = tile;
+        }
+      }
+    }
+
+    // 1. 外圍邊界：樹木與北側高山
+    for (let x = 0; x < MAP_W; x += 1) {
+      grid[0][x] = T.MOUNTAIN;
+      grid[MAP_H - 1][x] = T.TREE;
+    }
+    for (let y = 0; y < MAP_H; y += 1) {
+      grid[y][0] = T.TREE;
+      grid[y][MAP_W - 1] = T.TREE;
+    }
+    fillRect(1, 1, 17, 2, T.MOUNTAIN);
+    fillRect(19, 1, 34, 1, T.MOUNTAIN);
+
+    // 2. 中央南北向清溪水路（x=18）＋兩座木橋（y=7..8 與 y=18..19）
+    fillRect(18, 1, 18, MAP_H - 2, T.WATER);
+    grid[7][18] = T.BRIDGE;
+    grid[8][18] = T.BRIDGE;
+    grid[18][18] = T.BRIDGE;
+    grid[19][18] = T.BRIDGE;
+
+    // 3. 區域一（西南：襄陽城門與村邊綠樹林）
+    fillRect(2, 16, 4, 17, T.WALL); // 襄陽城門牆飾
+    fillRect(5, 16, 7, 17, T.WALL);
+    fillRect(8, 15, 16, 17, T.TALL_GRASS); // 城郊草叢遇詩體史萊姆
+    fillRect(8, 20, 11, 22, T.TALL_GRASS);
+    fillRect(3, 19, 6, 22, T.GRASS);
+    fillRect(4, 18, 4, 22, T.PATH);
+    fillRect(4, 19, 18, 19, T.PATH); // 貫通至南木橋
+    fillRect(13, 19, 14, 22, T.PATH);
+    grid[17][10] = T.TREE; // 村邊千年古樹
+    grid[21][14] = T.STELE; // 王維《鹿柴》詩碑
+
+    // 4. 區域二（西北：郭外青山坡）
+    fillRect(7, 4, 16, 13, T.TALL_GRASS);
+    fillRect(2, 4, 5, 11, T.TREE);
+    fillRect(8, 7, 17, 7, T.PATH); // 貫通至北木橋
+    fillRect(8, 7, 9, 19, T.PATH); // 連接區域一與區域二
+    grid[6][7] = T.STELE; // 城郭石碑
+    grid[5][13] = T.MOUNTAIN;
+    grid[5][14] = T.MOUNTAIN;
+
+    // 5. 區域三（東南：場圃、桑麻田與農莊木屋）
+    fillRect(19, 19, 28, 19, T.PATH);
+    fillRect(21, 20, 25, 22, T.THRESHING); // 曬穀場圃
+    fillRect(21, 14, 26, 17, T.FIELD);     // 桑麻田
+    fillRect(20, 13, 27, 13, T.PATH);
+    fillRect(27, 12, 27, 19, T.PATH);      // 往北通往菊花坡
+    // 農莊木屋（含開軒窗景）
+    fillRect(28, 15, 33, 16, T.ROOF);
+    fillRect(28, 17, 33, 18, T.WALL);
+    grid[18][29] = T.WINDOW; // 開軒木窗
+    grid[18][31] = T.DOOR;
+
+    // 6. 區域四（東北：重陽菊花坡與故人莊正門）
+    fillRect(19, 7, 29, 7, T.PATH);
+    fillRect(27, 7, 27, 13, T.PATH);
+    fillRect(21, 4, 28, 10, T.FLOWER); // 金黃菊花叢
+    fillRect(22, 7, 31, 7, T.PATH);    // 菊花大道（確保中間通路好走）
+    fillRect(29, 5, 31, 7, T.PATH);
+    grid[9][22] = T.STELE; // 重陽日曆木牌
+    // 故人莊主宅正門
+    fillRect(29, 2, 33, 2, T.ROOF);
+    fillRect(29, 3, 33, 3, T.WALL);
+    grid[3][31] = T.DOOR;
+    grid[3][30] = T.WINDOW;
+    grid[3][32] = T.WINDOW;
+
+    state.map = grid;
+
+    // 互動線索物件與 NPC 定義（8 枚詩意碎片 + 結局老友）
+    state.interactables = [
+      {
+        id: 'clue_1_npc',
+        clueId: 'clue_1',
+        x: 5,
+        y: 19,
+        spriteKey: 'npc_guard',
+        zone: '襄陽城門',
+        name: '襄陽城門守衛'
+      },
+      {
+        id: 'clue_2_tree',
+        clueId: 'clue_2',
+        x: 10,
+        y: 17,
+        spriteKey: null, // 地圖上的古樹磚
+        zone: '村邊綠樹林',
+        name: '村邊千年古樹'
+      },
+      {
+        id: 'clue_4_stele',
+        clueId: 'clue_4',
+        x: 14,
+        y: 21,
+        spriteKey: null,
+        zone: '城郊詩碑林',
+        name: '王維《鹿柴》詩碑'
+      },
+      {
+        id: 'clue_3_herdboy',
+        clueId: 'clue_3',
+        x: 8,
+        y: 6,
+        spriteKey: 'npc_herdboy',
+        zone: '郭外青山坡',
+        name: '城郭石碑與牧童'
+      },
+      {
+        id: 'clue_6_farmer',
+        clueId: 'clue_6',
+        x: 23,
+        y: 18,
+        spriteKey: 'npc_farmer',
+        zone: '場圃與桑麻田',
+        name: '老農夫與桑麻田埂'
+      },
+      {
+        id: 'clue_5_window',
+        clueId: 'clue_5',
+        x: 29,
+        y: 18,
+        spriteKey: null,
+        zone: '農莊木屋',
+        name: '木屋開軒窗景'
+      },
+      {
+        id: 'clue_7_calendar',
+        clueId: 'clue_7',
+        x: 22,
+        y: 9,
+        spriteKey: null,
+        zone: '重陽菊花坡前',
+        name: '木屋牆上重陽日曆'
+      },
+      {
+        id: 'clue_8_flower',
+        clueId: 'clue_8',
+        x: 25,
+        y: 5,
+        spriteKey: null,
+        zone: '金色菊花叢',
+        name: '金色菊花叢與約定木牌'
+      },
+      {
+        id: 'ending_friend',
+        clueId: null,
+        isFriend: true,
+        x: 31,
+        y: 4,
+        spriteKey: 'npc_friend',
+        zone: '故人莊正門',
+        name: '老友（故人）'
+      }
+    ];
+
+    // 5 隻地圖巡邏／守門怪物（靠近按 A 或撞上即開戰；打敗後消失不重複阻擋）
+    state.mapMonsters = [
+      { monsterId: 'slime', x: 12, y: 15 },
+      { monsterId: 'bat', x: 15, y: 7 },
+      { monsterId: 'farm_spirit', x: 25, y: 16 },
+      { monsterId: 'twin_golem', x: 27, y: 12 },
+      { monsterId: 'boss_chrysanthemum', x: 30, y: 6 }
+    ];
+  }
+
+  function getZoneInfo(x, y) {
+    if (x <= 17 && y >= 14) return { id: 'zone1', name: '襄陽城門與村邊綠樹林', monsterId: 'slime' };
+    if (x <= 17 && y < 14) return { id: 'zone2', name: '郭外青山坡', monsterId: 'bat' };
+    if (x >= 18 && y >= 13) return { id: 'zone3', name: '場圃、桑麻與開軒木屋', monsterId: 'farm_spirit' };
+    return { id: 'zone4', name: '重陽菊花坡與故人莊', monsterId: 'boss_chrysanthemum' };
+  }
+
+  function isTileWalkable(x, y) {
+    if (x < 0 || x >= MAP_W || y < 0 || y >= MAP_H) return false;
+    const ch = state.map[y][x];
+    if (SOLID_TILES.has(ch)) return false;
+
+    const npcBlocking = state.interactables.some(function (it) {
+      return it.spriteKey && it.x === x && it.y === y;
+    });
+    if (npcBlocking) return false;
+
+    const monBlocking = state.mapMonsters.some(function (mm) {
+      return !state.monstersDefeated[mm.monsterId] && mm.x === x && mm.y === y;
+    });
+    if (monBlocking) return false;
+
+    return true;
+  }
+
+  function findNearbyTarget() {
+    const offsets = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const fd = offsets[state.dir] || [0, 0];
+    const checkList = [
+      [state.px + fd[0], state.py + fd[1]],
+      [state.px, state.py],
+      [state.px, state.py - 1],
+      [state.px, state.py + 1],
+      [state.px - 1, state.py],
+      [state.px + 1, state.py]
+    ];
+
+    for (let i = 0; i < checkList.length; i += 1) {
+      const cx = checkList[i][0];
+      const cy = checkList[i][1];
+      const mon = state.mapMonsters.find(function (mm) {
+        return !state.monstersDefeated[mm.monsterId] && mm.x === cx && mm.y === cy;
+      });
+      if (mon) return { type: 'monster', target: mon };
+
+      const inter = state.interactables.find(function (it) {
+        return it.x === cx && it.y === cy;
+      });
+      if (inter) return { type: 'interactable', target: inter };
+    }
+    return null;
+  }
+
+  /* ---------- 遊戲畫面繪製（640×400 Pixel Canvas） ---------- */
+  function drawScene(nowMs) {
+    const canvas = document.getElementById('gameCanvas');
+    if (!canvas || !state.map.length) return;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // 計算主角插值視覺座標
+    let visX = state.px;
+    let visY = state.py;
+    if (state.moving) {
+      const t = Math.min(1, (nowMs - state.moving.startMs) / STEP_DURATION_MS);
+      visX = state.moving.fromX + (state.moving.toX - state.moving.fromX) * t;
+      visY = state.moving.fromY + (state.moving.toY - state.moving.fromY) * t;
+      if (t >= 1) {
+        finishStep();
+        visX = state.px;
+        visY = state.py;
+      }
+    }
+
+    const viewTilesW = CANVAS_W / DRAW_TILE; // 20
+    const viewTilesH = CANVAS_H / DRAW_TILE; // 12.5
+    let camX = visX - viewTilesW / 2 + 0.5;
+    let camY = visY - viewTilesH / 2 + 0.5;
+    camX = Math.max(0, Math.min(MAP_W - viewTilesW, camX));
+    camY = Math.max(0, Math.min(MAP_H - viewTilesH, camY));
+
+    ctx.fillStyle = '#141923';
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    const startCol = Math.floor(camX);
+    const endCol = Math.min(MAP_W - 1, Math.ceil(camX + viewTilesW));
+    const startRow = Math.floor(camY);
+    const endRow = Math.min(MAP_H - 1, Math.ceil(camY + viewTilesH));
+    const sparklePhase = Math.floor(nowMs / 420) % 2 === 0;
+
+    // 1. 繪製地磚
+    for (let y = startRow; y <= endRow; y += 1) {
+      for (let x = startCol; x <= endCol; x += 1) {
+        const ch = state.map[y][x];
+        const key = TILE_KEY_MAP[ch] || 'grass';
+        const sx = Math.round((x - camX) * DRAW_TILE);
+        const sy = Math.round((y - camY) * DRAW_TILE);
+
+        // 先畫草地底（若是非滿格透明物件如古樹、石碑）
+        if (state.sprites.tiles.grass && (ch === T.TREE || ch === T.STELE || ch === T.FLOWER)) {
+          ctx.drawImage(state.sprites.tiles.grass, sx, sy, DRAW_TILE, DRAW_TILE);
+        }
+        const tileImg = state.sprites.tiles[key];
+        if (tileImg) {
+          ctx.drawImage(tileImg, sx, sy, DRAW_TILE, DRAW_TILE);
+        }
+      }
+    }
+
+    // 2. 繪製閃光線索與 NPC
+    state.interactables.forEach(function (it) {
+      const sx = Math.round((it.x - camX) * DRAW_TILE);
+      const sy = Math.round((it.y - camY) * DRAW_TILE);
+      if (sx < -DRAW_TILE || sx > CANVAS_W || sy < -DRAW_TILE || sy > CANVAS_H) return;
+
+      if (it.spriteKey && state.sprites.npcs[it.spriteKey]) {
+        ctx.drawImage(state.sprites.npcs[it.spriteKey], sx, sy, DRAW_TILE, DRAW_TILE);
+      }
+
+      // 尚未收集的線索或破關後的老友顯示閃光提示
+      const needSparkle = (it.clueId && !state.cluesFound[it.clueId]) ||
+        (it.isFriend && state.monstersDefeated.boss_chrysanthemum && state.status !== 'cleared');
+      if (needSparkle && state.sprites.tiles.sparkle) {
+        const bobY = sparklePhase ? -3 : 0;
+        ctx.drawImage(state.sprites.tiles.sparkle, sx, sy + bobY, DRAW_TILE, DRAW_TILE);
+      }
+    });
+
+    // 3. 繪製地圖守關／巡邏怪物
+    state.mapMonsters.forEach(function (mm) {
+      if (state.monstersDefeated[mm.monsterId]) return;
+      const sx = Math.round((mm.x - camX) * DRAW_TILE);
+      const sy = Math.round((mm.y - camY) * DRAW_TILE);
+      if (sx < -DRAW_TILE * 2 || sx > CANVAS_W || sy < -DRAW_TILE * 2 || sy > CANVAS_H) return;
+
+      const mImg = state.sprites.monsters[mm.monsterId];
+      if (mImg) {
+        const drawSize = mm.monsterId === 'boss_chrysanthemum' ? DRAW_TILE * 1.4 : DRAW_TILE * 1.1;
+        const offset = (DRAW_TILE - drawSize) / 2;
+        const bob = sparklePhase ? 0 : -2;
+        ctx.drawImage(mImg, sx + offset, sy + offset + bob, drawSize, drawSize);
+      }
+    });
+
+    // 4. 繪製主角孟浩然
+    const heroFrames = state.sprites.meng[state.dir] || state.sprites.meng.down || [];
+    const heroImg = heroFrames[state.stepFrame % Math.max(1, heroFrames.length)];
+    if (heroImg) {
+      const hx = Math.round((visX - camX) * DRAW_TILE);
+      const hy = Math.round((visY - camY) * DRAW_TILE);
+      ctx.drawImage(heroImg, hx, hy, DRAW_TILE, DRAW_TILE);
+    }
+
+    // 5. 地標小路牌標籤（方便師生認出方位）
+    const landmarks = [
+      { x: 4, y: 15, text: '襄陽城門' },
+      { x: 7, y: 5, text: '郭外青山' },
+      { x: 23, y: 22, text: '場圃桑麻' },
+      { x: 30, y: 14, text: '開軒木屋' },
+      { x: 31, y: 1, text: '故人莊' }
+    ];
+    ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    landmarks.forEach(function (lm) {
+      const lx = Math.round((lm.x - camX) * DRAW_TILE + DRAW_TILE / 2);
+      const ly = Math.round((lm.y - camY) * DRAW_TILE);
+      if (lx < -40 || lx > CANVAS_W + 40 || ly < 10 || ly > CANVAS_H) return;
+      const w = ctx.measureText(lm.text).width + 12;
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.78)';
+      ctx.fillRect(lx - w / 2, ly - 14, w, 18);
+      ctx.strokeStyle = '#D99B26';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(lx - w / 2, ly - 14, w, 18);
+      ctx.fillStyle = '#FAF6EE';
+      ctx.fillText(lm.text, lx, ly - 1);
+    });
+  }
+
+  /* ---------- 移動與地圖互動 ---------- */
+  function startStep(dir) {
+    if (!state.started || state.moving || state.dialog || state.battle || state.modalType) return;
+    state.dir = dir;
+    const deltas = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const d = deltas[dir];
+    if (!d) return;
+
+    const nx = state.px + d[0];
+    const ny = state.py + d[1];
+
+    // 若撞到地圖上的未擊敗怪物，直接觸發戰鬥！
+    const hitMonster = state.mapMonsters.find(function (mm) {
+      return !state.monstersDefeated[mm.monsterId] && mm.x === nx && mm.y === ny;
+    });
+    if (hitMonster) {
+      startBattle(hitMonster.monsterId);
+      return;
+    }
+
+    if (!isTileWalkable(nx, ny)) {
+      return;
+    }
+
+    AudioEngine.playStep();
+    state.stepFrame = (state.stepFrame + 1) % 2;
+    state.moving = {
+      fromX: state.px,
+      fromY: state.py,
+      toX: nx,
+      toY: ny,
+      startMs: performance.now()
+    };
+  }
+
+  function finishStep() {
+    if (!state.moving) return;
+    state.px = state.moving.toX;
+    state.py = state.moving.toY;
+    state.moving = null;
+    updateHud();
+
+    // 草叢暗雷遇敵（僅在該區對應怪物尚未擊敗時觸發，避免拖慢 20 分鐘節奏）
+    const tile = state.map[state.py][state.px];
+    const z = getZoneInfo(state.px, state.py);
+    if (tile === T.TALL_GRASS && z.monsterId && !state.monstersDefeated[z.monsterId]) {
+      state.grassSteps += 1;
+      if (state.grassSteps >= GRASS_ENCOUNTER_STEPS) {
+        state.grassSteps = 0;
+        startBattle(z.monsterId);
+      }
+    }
+  }
+
+  function handleActionA() {
+    if (state.modalType) return;
+    if (state.battle) return;
+    if (state.dialog) {
+      advanceDialog();
+      return;
+    }
+    if (!state.started) return;
+
+    const found = findNearbyTarget();
+    if (!found) {
+      showToast('附近沒有可調查的對象，試著走向閃光點、人物或怪物！');
+      return;
+    }
+    if (found.type === 'monster') {
+      startBattle(found.target.monsterId);
+      return;
+    }
+    if (found.type === 'interactable') {
+      interactWithObject(found.target);
+    }
+  }
+
+  function interactWithObject(inter) {
+    if (inter.isFriend) {
+      if (!state.monstersDefeated.boss_chrysanthemum) {
+        openDialog(inter.name, [
+          '老友：「孟兄終於來啦！不過前面還有一隻『重陽菊花精』擋在路中央，先把菊花坡的線索收集完，再詠詩趕走牠吧！」'
+        ]);
+        return;
+      }
+      triggerGameClear();
+      return;
+    }
+
+    const clue = (state.data.clues || []).find(function (c) { return c.id === inter.clueId; });
+    if (!clue) return;
+
+    const alreadyHad = !!state.cluesFound[clue.id];
+    const lines = (clue.dialogues || []).slice();
+    if (!alreadyHad) {
+      lines.push('✨ 【獲得詩意碎片】已收錄《' + clue.title + '》至《詩集筆記》！（' + clue.verseWithPronunciation + '）');
+    }
+
+    openDialog(clue.npcOrObjectName, lines, function () {
+      if (!alreadyHad) {
+        state.cluesFound[clue.id] = true;
+        AudioEngine.playClue();
+        showToast('📜 解鎖 ' + clue.title + '！');
+        saveAndSyncPlayer();
+        updateHud();
+      }
+    });
+  }
+
+  /* ---------- 對話系統（含打字機效果與古音標注） ---------- */
+  let dialogTimer = null;
+
+  function openDialog(speaker, lines, onComplete) {
+    AudioEngine.playDialog();
+    state.dialog = {
+      speaker: speaker,
+      lines: lines,
+      index: 0,
+      onComplete: onComplete || null,
+      typingDone: false
+    };
+    renderCurrentDialogLine();
+  }
+
+  function renderCurrentDialogLine() {
+    const overlay = document.getElementById('dialogOverlay');
+    const spkEl = document.getElementById('dialogSpeaker');
+    const txtEl = document.getElementById('dialogText');
+    if (!overlay || !spkEl || !txtEl || !state.dialog) return;
+
+    overlay.classList.remove('hidden');
+    spkEl.textContent = state.dialog.speaker;
+    const rawLine = state.dialog.lines[state.dialog.index] || '';
+
+    if (dialogTimer) {
+      clearInterval(dialogTimer);
+      dialogTimer = null;
+    }
+
+    // 逐字顯示純文字，打完後切換成含古音 ruby 標籤的完整 HTML
+    let charIdx = 0;
+    state.dialog.typingDone = false;
+    txtEl.textContent = '';
+    dialogTimer = setInterval(function () {
+      charIdx += 2;
+      if (charIdx >= rawLine.length) {
+        clearInterval(dialogTimer);
+        dialogTimer = null;
+        if (state.dialog) {
+          state.dialog.typingDone = true;
+          txtEl.innerHTML = formatAncientHtml(rawLine);
+        }
+      } else {
+        txtEl.textContent = rawLine.slice(0, charIdx);
+      }
+    }, 22);
+  }
+
+  function advanceDialog() {
+    if (!state.dialog) return;
+    if (!state.dialog.typingDone) {
+      if (dialogTimer) {
+        clearInterval(dialogTimer);
+        dialogTimer = null;
+      }
+      state.dialog.typingDone = true;
+      const txtEl = document.getElementById('dialogText');
+      if (txtEl) txtEl.innerHTML = formatAncientHtml(state.dialog.lines[state.dialog.index] || '');
+      return;
+    }
+
+    AudioEngine.playCursor();
+    if (state.dialog.index < state.dialog.lines.length - 1) {
+      state.dialog.index += 1;
+      renderCurrentDialogLine();
+    } else {
+      const cb = state.dialog.onComplete;
+      state.dialog = null;
+      const overlay = document.getElementById('dialogOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (cb) cb();
+    }
+  }
+
+  /* ---------- SFC DQ 回合制戰鬥系統 ---------- */
+  function startBattle(monsterId) {
+    const monster = (state.data.monsters || []).find(function (m) { return m.id === monsterId; });
+    if (!monster) return;
+
+    AudioEngine.playEncounter();
+    state.heldDir = null;
+    state.moving = null;
+
+    // 挑出尚未答對的題目優先出題
+    const qQueue = (monster.questions || []).filter(function (q) { return !state.answeredQIds[q.id]; });
+    const activeQueue = qQueue.length > 0 ? qQueue : (monster.questions || []).slice();
+
+    state.battle = {
+      monster: monster,
+      mHp: Number(monster.hp || 2),
+      mMaxHp: Number(monster.hp || 2),
+      qQueue: activeQueue,
+      qCursor: 0,
+      phase: 'menu', // 'menu' | 'quiz' | 'items' | 'feedback' | 'victory' | 'defeat'
+      logText: monster.introLine,
+      eliminatedOpts: [],
+      hintText: '',
+      lastFeedback: null,
+      hitAnim: false
+    };
+
+    renderBattleOverlay();
+  }
+
+  function getCurrentBattleQuestion() {
+    if (!state.battle) return null;
+    const b = state.battle;
+    return b.qQueue[b.qCursor % b.qQueue.length];
+  }
+
+  function renderBattleOverlay() {
+    const overlay = document.getElementById('battleOverlay');
+    if (!overlay) return;
+    if (!state.battle) {
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      return;
+    }
+
+    overlay.classList.remove('hidden');
+    const b = state.battle;
+    const m = b.monster;
+    const mHpPct = Math.max(0, Math.round((b.mHp / b.mMaxHp) * 100));
+
+    let bodyHtml = '';
+    if (b.phase === 'menu') {
+      bodyHtml = '<div class="battle-menu-grid">' +
+        '<button type="button" class="dq-cmd-btn" data-battle-cmd="attack"><span class="dq-cursor">▶</span>⚔️ 詠詩攻擊</button>' +
+        '<button type="button" class="dq-cmd-btn" data-battle-cmd="notebook">📜 詩集筆記</button>' +
+        '<button type="button" class="dq-cmd-btn" data-battle-cmd="items">🎒 道具錦囊</button>' +
+        '<button type="button" class="dq-cmd-btn" data-battle-cmd="flee">🏃 撤退查線索</button>' +
+      '</div>';
+    } else if (b.phase === 'items') {
+      const rice = Number(state.items.jishu_riceball || 0);
+      const pouch = Number(state.items.bamboo_pouch || 0);
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div style="font-weight:700;color:var(--dq-gold-bright);">🎒 選擇要使用的隨身道具：</div>' +
+        '<div class="battle-menu-grid">' +
+          '<button type="button" class="dq-cmd-btn" data-use-item="jishu_riceball"' + (rice <= 0 ? ' disabled' : '') + '>🍙 雞黍飯糰（剩 ' + rice + '）｜文心 +30</button>' +
+          '<button type="button" class="dq-cmd-btn" data-use-item="bamboo_pouch"' + (pouch <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 竹簡錦囊（剩 ' + pouch + '）｜耗5詩氣刪2錯項</button>' +
+        '</div>' +
+        '<div><button type="button" class="dq-btn" data-battle-cmd="back_menu">← 返回戰鬥指令</button></div>' +
+      '</div>';
+    } else if (b.phase === 'quiz') {
+      const q = getCurrentBattleQuestion();
+      const hasRequiredClue = !q.requiredClueId || !!state.cluesFound[q.requiredClueId];
+      const clueObj = q.requiredClueId ? (state.data.clues || []).find(function (c) { return c.id === q.requiredClueId; }) : null;
+
+      const optionsHtml = (q.options || []).map(function (opt) {
+        const isEliminated = b.eliminatedOpts.indexOf(opt.id) !== -1;
+        return '<button type="button" class="dq-option-btn" data-battle-ans="' + escapeHtml(opt.id) + '"' + (isEliminated ? ' disabled style="opacity:0.35;text-decoration:line-through;"' : '') + '>' +
+          '<strong>' + escapeHtml(opt.id) + '.</strong> <span>' + formatAncientHtml(opt.text) + '</span>' +
+        '</button>';
+      }).join('');
+
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        (!hasRequiredClue
+          ? '<div style="padding:8px 10px;border-radius:8px;background:rgba(217,155,38,0.18);border:1px solid var(--dq-gold);font-size:0.9rem;color:var(--dq-gold-bright);">💡 尚未找到對應線索〈' + escapeHtml(clueObj ? clueObj.npcOrObjectName : '地圖物件') + '〉！' + formatAncientHtml(q.hintIfUnexplored || '可先撤退探索找解答，也可直接作答！') + '</div>'
+          : '') +
+        (b.hintText ? '<div style="padding:8px 10px;border-radius:8px;background:rgba(46,111,94,0.35);border:1px solid #4CD97B;font-size:0.92rem;">🎋 竹簡錦囊提示：' + formatAncientHtml(b.hintText) + '</div>' : '') +
+        '<div class="quiz-question">' + formatAncientHtml(q.question) + '</div>' +
+        '<div class="quiz-options">' + optionsHtml + '</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="dq-btn" data-battle-cmd="back_menu">← 返回指令</button>' +
+          '<button type="button" class="dq-btn dq-btn-gold" data-use-item="bamboo_pouch"' + ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 用竹簡錦囊 (' + (state.items.bamboo_pouch || 0) + ')</button>' +
+        '</div>' +
+      '</div>';
+    } else if (b.phase === 'feedback' && b.lastFeedback) {
+      const fb = b.lastFeedback;
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div style="font-weight:800;font-size:1.05rem;color:' + (fb.isCorrect ? 'var(--dq-success)' : 'var(--dq-danger)') + ';">' +
+          (fb.isCorrect ? '⚔️ 詠詩命中！對「' + escapeHtml(m.name) + '」造成 1 點傷害！' : '💥 答錯反擊！正確答案為「' + escapeHtml(fb.correctAns) + '」，文心 -25！') +
+        '</div>' +
+        '<div class="explanation-box"><strong>解析：</strong>' + formatAncientHtml(fb.explanation) + '</div>' +
+        '<div style="display:flex;justify-content:flex-end;">' +
+          '<button type="button" class="dq-btn dq-btn-primary" id="battleContinueBtn">▶ 繼續戰鬥</button>' +
+        '</div>' +
+      '</div>';
+    } else if (b.phase === 'victory') {
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div style="font-weight:800;font-size:1.1rem;color:var(--dq-gold-bright);">🎉 討伐成功！擊敗了「' + escapeHtml(m.name) + '」！</div>' +
+        '<div>' + formatAncientHtml(m.defeatLine) + '</div>' +
+        (m.isBoss ? '<div style="color:var(--dq-success);font-weight:700;">🏡 通往故人莊正門的道路已經暢通，快往前和「老友（故人）」對話即可完成通關！</div>' : '') +
+        '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">' +
+          (m.isBoss ? '<button type="button" class="dq-btn dq-btn-gold" id="battleInstantEndingBtn">🏡 立即走進故人莊見老友！</button>' : '') +
+          '<button type="button" class="dq-btn dq-btn-primary" id="battleCloseBtn">▶ 回到地圖繼續冒險</button>' +
+        '</div>' +
+      '</div>';
+    } else if (b.phase === 'defeat') {
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div style="font-weight:800;font-size:1.1rem;color:var(--dq-danger);">💫 文心歸零…孟浩然暫時退回襄陽城門休息！</div>' +
+        '<div>別灰心！已收集的《詩集筆記》與打敗的怪物紀錄都會完整保留，先查閱筆記再來挑戰吧！</div>' +
+        '<div style="display:flex;justify-content:flex-end;">' +
+          '<button type="button" class="dq-btn dq-btn-primary" id="battleReviveBtn">🏥 滿血復活回起點</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    overlay.innerHTML =
+      '<div class="monster-stage">' +
+        '<div class="monster-header">' +
+          '<span class="monster-name">' + escapeHtml(m.name) + '</span>' +
+          '<span class="zone-pill">HP ' + b.mHp + ' / ' + b.mMaxHp + '</span>' +
+        '</div>' +
+        '<div class="monster-hp-bar"><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
+        '<canvas id="battleMonsterCanvas" class="monster-canvas' + (b.hitAnim ? ' is-hit' : '') + '" width="128" height="128"></canvas>' +
+      '</div>' +
+      '<div class="battle-log-box dq-window">' + formatAncientHtml(b.logText) + '</div>' +
+      bodyHtml;
+
+    // 繪製放大的點陣怪物立繪
+    const mCanvas = document.getElementById('battleMonsterCanvas');
+    const spriteCanvas = state.sprites.monsters[m.spriteKey || m.id];
+    if (mCanvas && spriteCanvas) {
+      const mCtx = mCanvas.getContext('2d');
+      mCtx.imageSmoothingEnabled = false;
+      mCtx.clearRect(0, 0, 128, 128);
+      mCtx.drawImage(spriteCanvas, 0, 0, 128, 128);
+    }
+  }
+
+  function handleBattleAnswer(chosenId) {
+    if (!state.battle || state.battle.phase !== 'quiz') return;
+    const b = state.battle;
+    const q = getCurrentBattleQuestion();
+    const isCorrect = chosenId === q.answer;
+
+    if (isCorrect) {
+      AudioEngine.playHit();
+      state.answeredQIds[q.id] = true;
+      b.mHp = Math.max(0, b.mHp - 1);
+      b.hitAnim = true;
+      b.logText = '孟浩然吟出正解！詩氣化作劍光擊中了 ' + b.monster.name + '！';
+      b.lastFeedback = {
+        isCorrect: true,
+        correctAns: q.answer,
+        explanation: q.explanation
+      };
+      b.phase = 'feedback';
+    } else {
+      AudioEngine.playWrong();
+      state.wrongCount += 1;
+      state.hp = Math.max(0, state.hp - 25);
+      b.hitAnim = false;
+      b.logText = b.monster.name + ' 發動反擊！文心下降 25 點！';
+      b.lastFeedback = {
+        isCorrect: false,
+        correctAns: q.answer,
+        explanation: q.explanation
+      };
+      b.phase = state.hp <= 0 ? 'defeat' : 'feedback';
+    }
+
+    updateHud();
+    renderBattleOverlay();
+  }
+
+  function handleBattleContinue() {
+    if (!state.battle) return;
+    const b = state.battle;
+    b.hitAnim = false;
+    b.eliminatedOpts = [];
+    b.hintText = '';
+
+    if (b.mHp <= 0) {
+      AudioEngine.playVictory();
+      const firstClear = !state.monstersDefeated[b.monster.id];
+      state.monstersDefeated[b.monster.id] = true;
+      if (firstClear && Array.isArray(b.monster.rewardItems)) {
+        b.monster.rewardItems.forEach(function (rw) {
+          state.items[rw.id] = (state.items[rw.id] || 0) + Number(rw.count || 1);
+        });
+      }
+      b.phase = 'victory';
+      b.logText = '獲得勝利！' + (firstClear ? '已獲得戰利品道具！' : '');
+      saveAndSyncPlayer();
+      updateHud();
+      renderBattleOverlay();
+      return;
+    }
+
+    b.qCursor += 1;
+    b.phase = 'quiz';
+    b.logText = '輪到孟浩然行動！準備下一次詠詩攻擊！';
+    renderBattleOverlay();
+  }
+
+  function handleUseItemInBattle(itemId) {
+    if (!state.battle) return;
+    if (itemId === 'jishu_riceball') {
+      if ((state.items.jishu_riceball || 0) <= 0) return;
+      state.items.jishu_riceball -= 1;
+      state.hp = Math.min(state.maxHp, state.hp + 30);
+      AudioEngine.playHeal();
+      state.battle.logText = '🍙 吃下雞黍飯糰！文心回復 +30（目前 ' + state.hp + '/' + state.maxHp + '）！';
+      state.battle.phase = 'menu';
+      updateHud();
+      renderBattleOverlay();
+    } else if (itemId === 'bamboo_pouch') {
+      if ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5) {
+        showToast('竹簡錦囊不足或詩氣（MP）不足 5 點！');
+        return;
+      }
+      const q = getCurrentBattleQuestion();
+      if (!q) return;
+      state.items.bamboo_pouch -= 1;
+      state.mp = Math.max(0, state.mp - 5);
+      AudioEngine.playClue();
+      const wrongOpts = (q.options || []).filter(function (o) { return o.id !== q.answer; }).map(function (o) { return o.id; });
+      state.battle.eliminatedOpts = wrongOpts.slice(0, 2);
+      state.battle.hintText = q.hintIfUnexplored || q.explanation;
+      state.battle.phase = 'quiz';
+      state.battle.logText = '🎋 打開竹簡錦囊！已刪去 2 個錯誤選項並顯示線索！';
+      updateHud();
+      renderBattleOverlay();
+    }
+  }
+
+  function triggerGameClear() {
+    if (state.status !== 'cleared') {
+      state.status = 'cleared';
+      state.clearedAt = Date.now();
+      state.elapsedSec = Math.max(1, Math.floor((state.clearedAt - state.startedAt) / 1000));
+    }
+    AudioEngine.playClearFanfare();
+    saveAndSyncPlayer();
+    updateHud();
+    openModal('victory');
+  }
+
+  /* ---------- HUD 與頂部更新 ---------- */
+  function updateHud() {
+    const z = getZoneInfo(state.px, state.py);
+    const zonePill = document.getElementById('zonePill');
+    if (zonePill) zonePill.textContent = '📍 ' + z.name;
+
+    const timerPill = document.getElementById('timerPill');
+    if (timerPill) {
+      timerPill.textContent = (state.status === 'cleared' ? '🏁 破關 ' : '⏱ ') + formatTime(state.elapsedSec);
+    }
+
+    const clueCount = Object.keys(state.cluesFound).filter(function (k) { return !!state.cluesFound[k]; }).length;
+    const totalClues = (state.data && state.data.clues && state.data.clues.length) || 8;
+    const monCount = Object.keys(state.monstersDefeated).filter(function (k) { return !!state.monstersDefeated[k]; }).length;
+    const totalMons = (state.data && state.data.monsters && state.data.monsters.length) || 5;
+
+    const nbBtn = document.getElementById('openNotebookBtn');
+    if (nbBtn) nbBtn.textContent = '📜 詩集筆記 (' + clueCount + '/' + totalClues + ')';
+
+    // 文心 HP 色彩分級（>50% 白，25%~49% 金黃，<25% 紅警報）
+    const hpPct = Math.round((state.hp / state.maxHp) * 100);
+    const wenxinCard = document.getElementById('statWenxinCard');
+    if (wenxinCard) {
+      wenxinCard.classList.remove('is-healthy', 'is-warning', 'is-critical');
+      wenxinCard.classList.add(hpPct < 25 ? 'is-critical' : (hpPct < 50 ? 'is-warning' : 'is-healthy'));
+    }
+    const hpVal = document.getElementById('hpValueText');
+    const hpFill = document.getElementById('hpBarFill');
+    if (hpVal) hpVal.textContent = state.hp + ' / ' + state.maxHp;
+    if (hpFill) hpFill.style.width = hpPct + '%';
+
+    // 詩氣 MP
+    const mpPct = Math.round((state.mp / state.maxMp) * 100);
+    const mpVal = document.getElementById('mpValueText');
+    const mpFill = document.getElementById('mpBarFill');
+    if (mpVal) mpVal.textContent = state.mp + ' / ' + state.maxMp;
+    if (mpFill) mpFill.style.width = mpPct + '%';
+
+    // 碎片與討伐進度
+    const totalUnits = totalClues + totalMons;
+    const donePct = Math.round(((clueCount + monCount) / totalUnits) * 100);
+    const clueVal = document.getElementById('clueValueText');
+    const clueFill = document.getElementById('clueBarFill');
+    if (clueVal) clueVal.textContent = clueCount + '/' + totalClues + ' · ' + monCount + '/' + totalMons + '怪';
+    if (clueFill) clueFill.style.width = donePct + '%';
+
+    const healBtn = document.getElementById('quickHealBtn');
+    if (healBtn) {
+      healBtn.textContent = '🍙 雞黍飯糰 (' + (state.items.jishu_riceball || 0) + ')';
+      healBtn.disabled = (state.items.jishu_riceball || 0) <= 0 || state.hp >= state.maxHp;
+    }
+
+    const promptEl = document.getElementById('nearbyPromptText');
+    if (promptEl) {
+      const nearby = findNearbyTarget();
+      if (nearby && nearby.type === 'monster') {
+        const m = (state.data.monsters || []).find(function (x) { return x.id === nearby.target.monsterId; });
+        promptEl.textContent = '⚔️ 附近出現「' + (m ? m.name : '怪物') + '」！按 A 鍵開戰！';
+      } else if (nearby && nearby.type === 'interactable') {
+        promptEl.textContent = '✨ 附近可調查「' + nearby.target.name + '」！按 A 鍵對話／查看！';
+      } else if (state.monstersDefeated.boss_chrysanthemum && state.status !== 'cleared') {
+        promptEl.textContent = '🏡 重陽菊花精已擊敗！快往東北方找「老友（故人）」對話通關！';
+      } else {
+        promptEl.textContent = '🧭 在「' + z.name + '」探索閃光點，收集詩意碎片後挑戰怪物！';
+      }
+    }
+  }
+
+  /* ---------- 《詩集筆記》圖鑑 / 教師速度榜 / QR / 通關彈窗 ---------- */
+  function openModal(type) {
+    state.modalType = type;
+    renderModal();
+  }
+
+  function closeModal() {
+    state.modalType = null;
+    const backdrop = document.getElementById('modalBackdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  function getSortedPlayersList() {
+    const ctrlReset = Number(state.roomControl.resetVersion || 0);
+    const list = Object.values(state.remotePlayers || {}).filter(function (p) {
+      return p && typeof p === 'object' && Number(p.resetVersion || 0) >= ctrlReset;
+    });
+    return list.sort(function (a, b) {
+      const aCleared = a.status === 'cleared' ? 1 : 0;
+      const bCleared = b.status === 'cleared' ? 1 : 0;
+      if (bCleared !== aCleared) return bCleared - aCleared;
+      if (aCleared === 1) {
+        // 已通關者：破關用時（elapsedSec）越短越前面！
+        if (Number(a.elapsedSec || 0) !== Number(b.elapsedSec || 0)) {
+          return Number(a.elapsedSec || 0) - Number(b.elapsedSec || 0);
+        }
+        return Number(b.score || 0) - Number(a.score || 0);
+      }
+      // 尚未通關者：依收集碎片＋討伐怪數降冪
+      const aProg = Number(a.cluesFound || 0) + Number(a.monstersDefeated || 0);
+      const bProg = Number(b.cluesFound || 0) + Number(b.monstersDefeated || 0);
+      if (bProg !== aProg) return bProg - aProg;
+      return Number(b.score || 0) - Number(a.score || 0);
+    });
+  }
+
+  function renderModal() {
+    const backdrop = document.getElementById('modalBackdrop');
+    const dialog = document.getElementById('modalDialog');
+    const content = document.getElementById('modalContent');
+    if (!backdrop || !dialog || !content || !state.modalType) return;
+
+    dialog.classList.remove('notebook-modal', 'teacher-modal', 'qr-modal');
+
+    if (state.modalType === 'notebook') {
+      dialog.classList.add('notebook-modal');
+      const tab = state.notebookTab;
+      const clues = state.data.clues || [];
+      const readings = (state.data.meta && state.data.meta.ancientReadings) || [];
+      const unlockedCount = clues.filter(function (c) { return !!state.cluesFound[c.id]; }).length;
+
+      let tabBody = '';
+      if (tab === 'poem') {
+        const lines = (state.data.ending && state.data.ending.fullPoem && state.data.ending.fullPoem.lines) || [];
+        tabBody = '<div class="poem-progress-lines">' +
+          clues.map(function (c) {
+            const ok = !!state.cluesFound[c.id];
+            return '<div class="poem-progress-line' + (ok ? ' is-discovered' : ' is-locked') + '">' +
+              (ok
+                ? '✅ ' + formatAncientHtml(c.verseWithPronunciation) + '<div style="font-family:var(--font-sans);font-size:0.86rem;font-weight:600;margin-top:4px;">' + formatAncientHtml(c.notebookNote) + '</div>'
+                : '🔒 尚未解鎖（請前往「' + escapeHtml(c.zone) + '」調查：' + escapeHtml(c.npcOrObjectName) + '）') +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        (state.status === 'cleared' && lines.length > 0
+          ? '<div class="dq-window" style="padding:12px 14px;border-color:var(--dq-gold);"><strong>🏡 全詩通關總覽：</strong>' + lines.map(function (l) { return '<div>' + formatAncientHtml(l.annotated) + ' — ' + escapeHtml(l.translation) + '</div>'; }).join('') + '</div>'
+          : '');
+      } else if (tab === 'clues') {
+        tabBody = '<div class="clue-grid">' +
+          clues.map(function (c) {
+            const ok = !!state.cluesFound[c.id];
+            return '<div class="clue-card' + (ok ? ' is-unlocked' : ' is-locked') + '">' +
+              '<div class="clue-title">' + (ok ? escapeHtml(c.title) : '🔒 碎片 #' + c.order) + '</div>' +
+              (ok
+                ? '<div style="font-family:var(--font-serif);font-weight:700;margin-bottom:4px;">' + formatAncientHtml(c.verseWithPronunciation) + '</div><div style="font-size:0.86rem;white-space:pre-line;">' + formatAncientHtml(c.notebookNote) + '</div>'
+                : '<div style="font-size:0.88rem;">地點：' + escapeHtml(c.zone) + '<br>提示：尋找「' + escapeHtml(c.npcOrObjectName) + '」</div>') +
+            '</div>';
+          }).join('') +
+        '</div>';
+      } else if (tab === 'readings') {
+        tabBody = '<div class="clue-grid">' +
+          readings.map(function (r) {
+            return '<div class="clue-card is-unlocked">' +
+              '<div class="clue-title"><span class="ancient-ruby">' + escapeHtml(r.word) + ' <span class="zhuyin-tag">' + escapeHtml(r.zhuyin) + '</span></span></div>' +
+              '<div style="font-weight:700;margin-bottom:4px;">' + formatAncientHtml(r.verseSnippet) + '</div>' +
+              '<div style="font-size:0.88rem;">' + formatAncientHtml(r.note) + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
+      content.innerHTML = '<div class="modal-header">' +
+        '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">📜 孟浩然《詩集筆記》（已收錄 ' + unlockedCount + ' / ' + clues.length + '）</h2>' +
+        '<button type="button" class="dq-btn" id="closeModalBtn">✕ 關閉</button>' +
+      '</div>' +
+      '<div class="notebook-tabs">' +
+        '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'poem' ? ' is-active' : '') + '" data-nb-tab="poem">📖 詩句解鎖進度</button>' +
+        '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'clues' ? ' is-active' : '') + '" data-nb-tab="clues">🧩 8 枚詩意碎片</button>' +
+        '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'readings' ? ' is-active' : '') + '" data-nb-tab="readings">🔊 古音辭典（含斜 ㄒㄧㄚˊ）</button>' +
+      '</div>' +
+      tabBody;
+    } else if (state.modalType === 'teacher') {
+      dialog.classList.add('teacher-modal');
+      const players = getSortedPlayersList();
+      const clearedCount = players.filter(function (p) { return p.status === 'cleared'; }).length;
+      const avgSec = clearedCount > 0
+        ? Math.round(players.filter(function (p) { return p.status === 'cleared'; }).reduce(function (s, p) { return s + Number(p.elapsedSec || 0); }, 0) / clearedCount)
+        : 0;
+
+      const speedRowsHtml = players.length > 0
+        ? players.map(function (p, idx) {
+            const rank = idx + 1;
+            const isCleared = p.status === 'cleared';
+            const rowCls = 'speedrun-row' + (isCleared && rank <= 3 ? ' rank-' + rank : '');
+            return '<div class="' + rowCls + '">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                '<span class="medal-badge">' + (isCleared ? ('#' + rank) : '探索') + '</span>' +
+                '<div>' +
+                  '<div style="font-weight:800;">' + escapeHtml(p.seatOrGroup || '勇者') + (p.name ? ' · ' + escapeHtml(p.name) : '') + '</div>' +
+                  '<div style="font-size:0.84rem;color:rgba(248,246,238,0.75);">📍 ' + escapeHtml(p.zone || '探索中') + ' ｜ 碎片 ' + Number(p.cluesFound || 0) + '/8 ｜ 怪物 ' + Number(p.monstersDefeated || 0) + '/5 ｜ ' + Number(p.score || 0) + '分</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="time-badge">' + (isCleared ? ('🏁 ' + formatTime(p.elapsedSec)) : ('⏱ ' + formatTime(p.elapsedSec) + ' 探索中')) + '</span>' +
+            '</div>';
+          }).join('')
+        : '<div style="padding:16px;text-align:center;color:rgba(248,246,238,0.7);">房號 ' + escapeHtml(state.roomCode) + ' 尚無冒險者登入紀錄。</div>';
+
+      const cardsHtml = players.map(function (p) {
+        const cls = 'player-status-card ' + (p.status === 'cleared' ? 'is-finished' : 'is-online');
+        return '<div class="' + cls + '">' +
+          '<div style="font-weight:800;color:var(--dq-gold-bright);">' + escapeHtml(p.seatOrGroup || '') + ' ' + escapeHtml(p.name || '') + '</div>' +
+          '<div style="font-size:0.84rem;margin:3px 0;">' + (p.status === 'cleared' ? '🏆 已通關：' + formatTime(p.elapsedSec) : '⏱ 已耗時：' + formatTime(p.elapsedSec)) + '</div>' +
+          '<div style="font-size:0.82rem;color:rgba(248,246,238,0.78);">碎片 ' + Number(p.cluesFound || 0) + '/8 · 討伐 ' + Number(p.monstersDefeated || 0) + '/5 · ' + Number(p.score || 0) + '分</div>' +
+        '</div>';
+      }).join('');
+
+      content.innerHTML = '<div class="modal-header">' +
+        '<div>' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">👩‍🏫 教師即時戰況與破關速度榜（房號 ' + escapeHtml(state.roomCode) + '）</h2>' +
+          '<div style="font-size:0.88rem;color:rgba(248,246,238,0.78);">在線／總人數：' + players.length + ' ｜ 已破關：' + clearedCount + ' ｜ 平均破關時間：' + (clearedCount > 0 ? formatTime(avgSec) : '--:--') + '</div>' +
+        '</div>' +
+        '<button type="button" class="dq-btn" id="closeModalBtn">✕ 關閉</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
+        '<input id="teacherRoomInput" class="dq-input" style="width:120px;min-height:44px;" value="' + escapeHtml(state.roomCode) + '">' +
+        '<button type="button" class="dq-btn" id="teacherSwitchRoomBtn" style="min-height:44px;">切換房號</button>' +
+        '<button type="button" class="dq-btn dq-btn-primary" id="openQrFromTeacherBtn" style="min-height:44px;">📱 投影 QR Code</button>' +
+        '<button type="button" class="dq-btn dq-btn-gold" id="exportRpgCsvBtn" style="min-height:44px;">📥 匯出破關速度 CSV</button>' +
+        '<button type="button" class="dq-btn dq-btn-danger" id="resetRpgRoomBtn" style="min-height:44px;">🗑️ 重置房間</button>' +
+      '</div>' +
+      '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">🏆 破關速度即時排行榜（越快通關名次越前）</h3>' +
+      '<div class="speedrun-table">' + speedRowsHtml + '</div>' +
+      (players.length > 0 ? '<h3 style="margin:12px 0 8px;">👥 所有冒險者即時進度</h3><div class="player-status-grid">' + cardsHtml + '</div>' : '');
+    } else if (state.modalType === 'qr') {
+      dialog.classList.add('qr-modal');
+      const joinUrl = buildJoinUrl();
+      content.innerHTML = '<div class="modal-header">' +
+        '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">📱 掃碼加入《過故人莊勇者傳》</h2>' +
+        '<button type="button" class="dq-btn" id="closeModalBtn">✕</button>' +
+      '</div>' +
+      '<p style="margin:0;">請使用 iPad 相機掃描下方 QR Code，或輸入教室代碼：</p>' +
+      '<div class="room-code-display">房號：' + escapeHtml(state.roomCode) + '</div>' +
+      '<div class="qr-box">' + generateQrSvgHtml(joinUrl) + '</div>' +
+      '<div style="word-break:break-all;font-size:0.82rem;color:rgba(248,246,238,0.7);margin-bottom:12px;">' + escapeHtml(joinUrl) + '</div>' +
+      '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
+        '<button type="button" class="dq-btn dq-btn-primary" id="copyJoinUrlBtn">📋 複製加入網址</button>' +
+        '<button type="button" class="dq-btn" id="backToTeacherFromQrBtn">← 返回教師速度榜</button>' +
+      '</div>';
+    } else if (state.modalType === 'victory') {
+      dialog.classList.add('notebook-modal');
+      const ranks = (state.data.ending && state.data.ending.speedRanks) || [];
+      const rankObj = ranks.find(function (r) { return state.elapsedSec <= r.maxSeconds; }) || ranks[ranks.length - 1] || { rankTitle: '🌟 詩意勇者', comment: '成功破關！' };
+      const fullLines = (state.data.ending && state.data.ending.fullPoem && state.data.ending.fullPoem.lines) || [];
+      const players = getSortedPlayersList();
+      const myRank = players.findIndex(function (p) { return p.playerId === state.clientId; }) + 1;
+
+      content.innerHTML = '<div class="modal-header">' +
+        '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">🏆 抵達故人莊！把酒話桑麻・冒險通關！</h2>' +
+        '<button type="button" class="dq-btn" id="closeModalBtn">繼續逛地圖</button>' +
+      '</div>' +
+      '<div class="dq-window" style="padding:14px 16px;margin-bottom:14px;border-color:var(--dq-gold);">' +
+        '<div style="font-size:1.2rem;font-weight:800;color:var(--dq-gold-bright);margin-bottom:6px;">' + escapeHtml(rankObj.rankTitle) + '</div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<span class="time-badge">🏁 破關用時：' + formatTime(state.elapsedSec) + '</span>' +
+          '<span class="zone-pill">⭐ 得分：' + computeScore() + ' / 100 分</span>' +
+          (myRank > 0 ? '<span class="zone-pill">🥇 目前速度榜第 ' + myRank + ' 名</span>' : '') +
+        '</div>' +
+        '<p style="margin:0;">' + escapeHtml(rankObj.comment) + '</p>' +
+      '</div>' +
+      '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">📜 《過故人莊》全詩與古音總複習</h3>' +
+      '<div class="poem-progress-lines">' +
+        fullLines.map(function (l) {
+          return '<div class="poem-progress-line is-discovered">' +
+            '<div>' + formatAncientHtml(l.annotated) + '</div>' +
+            '<div style="font-family:var(--font-sans);font-size:0.86rem;font-weight:600;color:#43505C;">' + escapeHtml(l.translation) + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+      '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
+        '<button type="button" class="dq-btn dq-btn-gold" id="openTeacherBtnFromVictory">👩‍🏫 查看全班破關速度榜</button>' +
+      '</div>';
+    }
+
+    backdrop.classList.remove('hidden');
+  }
+
+  function buildJoinUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('room', state.roomCode);
+    return url.toString();
+  }
+
+  function generateQrSvgHtml(text) {
+    try {
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        const count = qr.getModuleCount();
+        let rects = '';
+        for (let r = 0; r < count; r += 1) {
+          for (let c = 0; c < count; c += 1) {
+            if (qr.isDark(r, c)) {
+              rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#141018"/>';
+            }
+          }
+        }
+        return '<svg style="width:200px;height:200px;display:block;" viewBox="0 0 ' + count + ' ' + count + '" shape-rendering="crispEdges" role="img" aria-label="掃碼加入 QR Code">' +
+          '<rect width="' + count + '" height="' + count + '" fill="#FFFFFF"/>' +
+          rects +
+        '</svg>';
+      }
+    } catch (_err) {}
+    return '<div style="padding:16px;color:#141018;">請直接輸入房號 ' + escapeHtml(state.roomCode) + ' 加入</div>';
+  }
+
+  function exportSpeedrunCsv() {
+    const players = getSortedPlayersList();
+    const rows = [['名次', '組別/座號', '姓名/暱稱', '狀態', '破關用時(秒)', '破關用時(分:秒)', '詩意碎片(/8)', '討伐怪物(/5)', '得分(/100)']];
+    players.forEach(function (p, idx) {
+      rows.push([
+        p.status === 'cleared' ? (idx + 1) : '進行中',
+        p.seatOrGroup || '',
+        p.name || '',
+        p.status === 'cleared' ? '已通關' : '探索中',
+        Number(p.elapsedSec || 0),
+        formatTime(p.elapsedSec),
+        Number(p.cluesFound || 0),
+        Number(p.monstersDefeated || 0),
+        Number(p.score || 0)
+      ]);
+    });
+    const csv = '\uFEFF' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '過故人莊RPG_房號' + state.roomCode + '_破關速度榜.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showToast('已匯出破關速度榜 CSV！');
+  }
+
+  /* ---------- Firebase RTDB + BroadcastChannel + localStorage 同步 ---------- */
+  function readLocalRoomStore(roomCode) {
+    try {
+      const raw = localStorage.getItem(LOCAL_ROOM_PREFIX + roomCode);
+      return raw ? JSON.parse(raw) : { players: {}, control: null };
+    } catch (_err) {
+      return { players: {}, control: null };
+    }
+  }
+
+  function writeLocalRoomStore(roomCode, updater) {
+    try {
+      const current = readLocalRoomStore(roomCode);
+      const next = updater(current) || current;
+      localStorage.setItem(LOCAL_ROOM_PREFIX + roomCode, JSON.stringify(next));
+    } catch (_err) {}
+  }
+
+  function buildPlayerPayload() {
+    const z = getZoneInfo(state.px, state.py);
+    const clueKeys = Object.keys(state.cluesFound).filter(function (k) { return !!state.cluesFound[k]; });
+    const defKeys = Object.keys(state.monstersDefeated).filter(function (k) { return !!state.monstersDefeated[k]; });
+    return {
+      playerId: state.clientId,
+      seatOrGroup: state.seatOrGroup,
+      name: state.playerName,
+      zone: z.name,
+      status: state.status,
+      elapsedSec: state.elapsedSec,
+      clearedAt: state.clearedAt,
+      cluesFound: clueKeys.length,
+      cluesList: clueKeys,
+      monstersDefeated: defKeys.length,
+      defeatedList: defKeys,
+      score: computeScore(),
+      hp: state.hp,
+      resetVersion: state.localResetVersion,
+      updatedAt: Date.now()
+    };
+  }
+
+  function saveAndSyncPlayer() {
+    if (!state.started) return;
+    try {
+      localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify({
+        roomCode: state.roomCode,
+        seatOrGroup: state.seatOrGroup,
+        playerName: state.playerName,
+        px: state.px,
+        py: state.py,
+        dir: state.dir,
+        hp: state.hp,
+        mp: state.mp,
+        items: state.items,
+        cluesFound: state.cluesFound,
+        monstersDefeated: state.monstersDefeated,
+        answeredQIds: state.answeredQIds,
+        status: state.status,
+        elapsedSec: state.elapsedSec,
+        clearedAt: state.clearedAt,
+        localResetVersion: state.localResetVersion
+      }));
+    } catch (_err) {}
+
+    const payload = buildPlayerPayload();
+    state.remotePlayers[state.clientId] = payload;
+    writeLocalRoomStore(state.roomCode, function (store) {
+      store.players = store.players || {};
+      store.players[state.clientId] = payload;
+      return store;
+    });
+
+    if (state.broadcastChannel) {
+      try {
+        state.broadcastChannel.postMessage({
+          type: 'player_update',
+          roomCode: state.roomCode,
+          playerId: state.clientId,
+          payload: payload
+        });
+      } catch (_err) {}
+    }
+
+    if (state.rtdbRoomRef) {
+      state.rtdbRoomRef.child('players/' + state.clientId).set(payload).catch(function () {});
+    }
+  }
+
+  function applyRemoteControl(ctrl) {
+    if (!ctrl || typeof ctrl !== 'object') return;
+    const incomingReset = Number(ctrl.resetVersion || 0);
+    const prevReset = state.localResetVersion;
+    state.roomControl = { resetVersion: incomingReset, updatedAt: Number(ctrl.updatedAt || 0) };
+
+    if (incomingReset > prevReset && state.started) {
+      state.localResetVersion = incomingReset;
+      state.px = 4;
+      state.py = 21;
+      state.hp = 100;
+      state.mp = 30;
+      state.items = { jishu_riceball: 2, bamboo_pouch: 2 };
+      state.cluesFound = {};
+      state.monstersDefeated = {};
+      state.answeredQIds = {};
+      state.status = 'exploring';
+      state.startedAt = Date.now();
+      state.elapsedSec = 0;
+      state.clearedAt = null;
+      state.battle = null;
+      state.dialog = null;
+      renderBattleOverlay();
+      saveAndSyncPlayer();
+      updateHud();
+      showToast('老師已重置本場冒險紀錄，重新出發！');
+    }
+  }
+
+  function executeResetRoom() {
+    const nextReset = Date.now();
+    state.remotePlayers = {};
+    state.roomControl = { resetVersion: nextReset, updatedAt: nextReset };
+    writeLocalRoomStore(state.roomCode, function () {
+      return { players: {}, control: state.roomControl };
+    });
+    if (state.broadcastChannel) {
+      try {
+        state.broadcastChannel.postMessage({ type: 'room_reset', roomCode: state.roomCode, control: state.roomControl });
+      } catch (_err) {}
+    }
+    if (state.rtdbRoomRef) {
+      state.rtdbRoomRef.set({ players: null, control: state.roomControl }).catch(function () {});
+    }
+    applyRemoteControl(state.roomControl);
+    showToast('已重置教室 ' + state.roomCode + ' 的破關速度榜！');
+    if (state.modalType === 'teacher') renderModal();
+  }
+
+  function connectRoomSync(roomCode) {
+    state.roomCode = sanitizeRoomCode(roomCode);
+    const localStore = readLocalRoomStore(state.roomCode);
+    state.remotePlayers = (localStore && localStore.players) ? { ...localStore.players } : {};
+    if (localStore && localStore.control) applyRemoteControl(localStore.control);
+
+    if (state.broadcastChannel) {
+      try { state.broadcastChannel.close(); } catch (_err) {}
+    }
+    if (typeof BroadcastChannel !== 'undefined') {
+      state.broadcastChannel = new BroadcastChannel('lesson10_dq_rpg_room_' + state.roomCode);
+      state.broadcastChannel.onmessage = function (ev) {
+        const msg = ev && ev.data;
+        if (!msg || msg.roomCode !== state.roomCode) return;
+        if (msg.type === 'player_update' && msg.playerId) {
+          state.remotePlayers[msg.playerId] = msg.payload;
+          if (state.modalType === 'teacher' || state.modalType === 'victory') renderModal();
+        } else if (msg.type === 'room_reset') {
+          state.remotePlayers = {};
+          applyRemoteControl(msg.control);
+          if (state.modalType === 'teacher') renderModal();
+        }
+      };
+    }
+
+    if (state.rtdbRoomRef) {
+      try { state.rtdbRoomRef.off(); } catch (_err) {}
+      state.rtdbRoomRef = null;
+    }
+
+    if (typeof firebase !== 'undefined' && firebase.database) {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        state.rtdb = firebase.database();
+        state.rtdbRoomRef = state.rtdb.ref(RTDB_BASE + '/' + state.roomCode);
+        state.rtdbRoomRef.on('value', function (snapshot) {
+          const roomData = snapshot.val() || {};
+          const incomingPlayers = (roomData.players && typeof roomData.players === 'object') ? roomData.players : {};
+          state.remotePlayers = { ...incomingPlayers };
+          writeLocalRoomStore(state.roomCode, function (store) {
+            store.players = { ...incomingPlayers };
+            if (roomData.control) store.control = roomData.control;
+            return store;
+          });
+          if (roomData.control) applyRemoteControl(roomData.control);
+          if (state.modalType === 'teacher' || state.modalType === 'victory') renderModal();
+        });
+      } catch (_err) {}
+    }
+  }
+
+  /* ---------- 主遊戲迴圈與計時器 ---------- */
+  function startAdventure(seatOrGroup, playerName, roomCode) {
+    state.seatOrGroup = String(seatOrGroup || '').trim() || '第 1 組';
+    state.playerName = String(playerName || '').trim();
+    const nextRoom = sanitizeRoomCode(roomCode);
+    if (nextRoom !== state.roomCode) connectRoomSync(nextRoom);
+
+    state.started = true;
+    state.localResetVersion = Number(state.roomControl.resetVersion || 0);
+    if (!state.startedAt) {
+      state.startedAt = Date.now() - state.elapsedSec * 1000;
+    }
+
+    const titleOv = document.getElementById('titleOverlay');
+    if (titleOv) titleOv.classList.add('hidden');
+
+    AudioEngine.playClue();
+    saveAndSyncPlayer();
+    updateHud();
+
+    // 若開局尚未拿任何線索，彈出親切的冒險導引對話
+    if (Object.keys(state.cluesFound).length === 0) {
+      openDialog('故人邀請函', [
+        '孟浩然收到了老朋友的邀請函，準備前往城外農莊作客！',
+        '請先在「襄陽城門」與守衛對話，沿途收集 8 枚《詩意碎片》，再挑戰東北方「故人莊」前的重陽菊花精 Boss 吧！'
+      ]);
+    }
+  }
+
+  function gameLoop(nowMs) {
+    // 1. 連續按住方向鍵自動步進
+    if (state.started && state.heldDir && !state.moving && !state.dialog && !state.battle && !state.modalType) {
+      startStep(state.heldDir);
+    }
+
+    // 2. 更新計時器（未破關時持續計時，每 10 秒自動同步至教師速度榜）
+    if (state.started && state.status !== 'cleared') {
+      const nextSec = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+      if (nextSec !== state.elapsedSec) {
+        state.elapsedSec = nextSec;
+        const tp = document.getElementById('timerPill');
+        if (tp) tp.textContent = '⏱ ' + formatTime(state.elapsedSec);
+        if (nextSec - state.lastSyncSec >= 10) {
+          state.lastSyncSec = nextSec;
+          saveAndSyncPlayer();
+        }
+      }
+    }
+
+    drawScene(nowMs);
+    requestAnimationFrame(gameLoop);
+  }
+
+  /* ---------- 輸入與事件綁定 ---------- */
+  function bindInputs() {
+    // 標題畫面表單送出
+    const lobbyForm = document.getElementById('lobbyForm');
+    if (lobbyForm) {
+      lobbyForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const seat = document.getElementById('playerSeatInput').value;
+        const name = document.getElementById('playerNameInput').value;
+        const room = document.getElementById('roomCodeInput').value;
+        startAdventure(seat, name, room);
+      });
+    }
+
+    // D-Pad 觸控與滑鼠長按支援
+    document.querySelectorAll('.dpad-btn').forEach(function (btn) {
+      const dir = btn.getAttribute('data-dir');
+      function press(ev) {
+        ev.preventDefault();
+        btn.classList.add('is-pressed');
+        state.heldDir = dir;
+        startStep(dir);
+      }
+      function release() {
+        btn.classList.remove('is-pressed');
+        if (state.heldDir === dir) state.heldDir = null;
+      }
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    // A / B 實體虛擬按鈕
+    const btnA = document.getElementById('btnA');
+    const btnB = document.getElementById('btnB');
+    if (btnA) {
+      btnA.addEventListener('click', function () {
+        handleActionA();
+      });
+    }
+    if (btnB) {
+      btnB.addEventListener('click', function () {
+        if (state.modalType) {
+          closeModal();
+        } else if (state.battle && state.battle.phase === 'quiz') {
+          state.battle.phase = 'menu';
+          renderBattleOverlay();
+        } else {
+          openModal('notebook');
+        }
+      });
+    }
+
+    // 鍵盤 WASD / 方向鍵 / Enter / Space / Esc / M
+    const keyToDir = {
+      ArrowUp: 'up', KeyW: 'up',
+      ArrowDown: 'down', KeyS: 'down',
+      ArrowLeft: 'left', KeyA: 'left',
+      ArrowRight: 'right', KeyD: 'right'
+    };
+
+    window.addEventListener('keydown', function (ev) {
+      if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      if (keyToDir[ev.code]) {
+        ev.preventDefault();
+        const dir = keyToDir[ev.code];
+        state.heldDir = dir;
+        startStep(dir);
+      } else if (ev.code === 'Space' || ev.code === 'Enter' || ev.code === 'KeyZ') {
+        if (state.started && !state.modalType) {
+          ev.preventDefault();
+          handleActionA();
+        }
+      } else if (ev.code === 'KeyM') {
+        if (state.modalType === 'notebook') closeModal();
+        else openModal('notebook');
+      } else if (ev.code === 'Escape' || ev.code === 'KeyX') {
+        if (state.modalType) closeModal();
+        else if (state.dialog) advanceDialog();
+      }
+    });
+
+    window.addEventListener('keyup', function (ev) {
+      if (keyToDir[ev.code] && state.heldDir === keyToDir[ev.code]) {
+        state.heldDir = null;
+      }
+    });
+
+    // 畫布點擊：有對話則前進對話；否則互動或往點擊方向跨一步
+    const canvas = document.getElementById('gameCanvas');
+    if (canvas) {
+      canvas.addEventListener('click', function (ev) {
+        if (!state.started) return;
+        if (state.dialog) {
+          advanceDialog();
+          return;
+        }
+        const nearby = findNearbyTarget();
+        if (nearby) {
+          handleActionA();
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const relX = (ev.clientX - rect.left) / rect.width - 0.5;
+        const relY = (ev.clientY - rect.top) / rect.height - 0.5;
+        if (Math.abs(relX) > Math.abs(relY)) {
+          startStep(relX > 0 ? 'right' : 'left');
+        } else {
+          startStep(relY > 0 ? 'down' : 'up');
+        }
+      });
+    }
+
+    // 對話框點擊推進
+    const dialogBox = document.getElementById('dialogBox');
+    if (dialogBox) {
+      dialogBox.addEventListener('click', function () {
+        advanceDialog();
+      });
+    }
+
+    // 全域按鈕委派
+    document.addEventListener('click', function (ev) {
+      const target = ev.target.closest('button');
+      if (!target) {
+        if (ev.target.id === 'modalBackdrop') closeModal();
+        return;
+      }
+
+      if (target.id === 'audioToggleBtn') {
+        AudioEngine.muted = !AudioEngine.muted;
+        target.textContent = AudioEngine.muted ? '🔇 靜音中' : '🔊 音效開';
+        return;
+      }
+      if (target.id === 'openNotebookBtn' || target.id === 'quickNotebookBtn') {
+        openModal('notebook');
+        return;
+      }
+      if (target.id === 'openTeacherBtn' || target.id === 'openTeacherFromTitleBtn' || target.id === 'openTeacherBtnFromVictory' || target.id === 'backToTeacherFromQrBtn') {
+        const roomInp = document.getElementById('roomCodeInput');
+        if (roomInp && !state.started) {
+          const nextR = sanitizeRoomCode(roomInp.value);
+          if (nextR !== state.roomCode) connectRoomSync(nextR);
+        }
+        openModal('teacher');
+        return;
+      }
+      if (target.id === 'quickHealBtn') {
+        if ((state.items.jishu_riceball || 0) > 0 && state.hp < state.maxHp) {
+          state.items.jishu_riceball -= 1;
+          state.hp = Math.min(state.maxHp, state.hp + 30);
+          AudioEngine.playHeal();
+          showToast('🍙 吃下雞黍飯糰，文心回復 +30！');
+          updateHud();
+          saveAndSyncPlayer();
+        }
+        return;
+      }
+      if (target.id === 'closeModalBtn') {
+        closeModal();
+        return;
+      }
+      if (target.hasAttribute('data-nb-tab')) {
+        state.notebookTab = target.getAttribute('data-nb-tab');
+        renderModal();
+        return;
+      }
+      if (target.id === 'teacherSwitchRoomBtn') {
+        const inp = document.getElementById('teacherRoomInput');
+        connectRoomSync(inp ? inp.value : state.roomCode);
+        renderModal();
+        showToast('已切換教師速度榜至房號 ' + state.roomCode);
+        return;
+      }
+      if (target.id === 'openQrFromTeacherBtn') {
+        openModal('qr');
+        return;
+      }
+      if (target.id === 'exportRpgCsvBtn') {
+        exportSpeedrunCsv();
+        return;
+      }
+      if (target.id === 'resetRpgRoomBtn') {
+        executeResetRoom();
+        return;
+      }
+      if (target.id === 'copyJoinUrlBtn') {
+        const url = buildJoinUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            showToast('已複製加入連結！');
+          }).catch(function () {});
+        }
+        return;
+      }
+
+      // 戰鬥介面按鈕
+      if (target.hasAttribute('data-battle-cmd')) {
+        const cmd = target.getAttribute('data-battle-cmd');
+        if (!state.battle) return;
+        AudioEngine.playCursor();
+        if (cmd === 'attack') {
+          state.battle.phase = 'quiz';
+          renderBattleOverlay();
+        } else if (cmd === 'notebook') {
+          openModal('notebook');
+        } else if (cmd === 'items') {
+          state.battle.phase = 'items';
+          renderBattleOverlay();
+        } else if (cmd === 'flee') {
+          state.battle = null;
+          renderBattleOverlay();
+          showToast('已撤退回地圖，可以繼續調查線索！');
+        } else if (cmd === 'back_menu') {
+          state.battle.phase = 'menu';
+          renderBattleOverlay();
+        }
+        return;
+      }
+      if (target.hasAttribute('data-use-item')) {
+        handleUseItemInBattle(target.getAttribute('data-use-item'));
+        return;
+      }
+      if (target.hasAttribute('data-battle-ans')) {
+        handleBattleAnswer(target.getAttribute('data-battle-ans'));
+        return;
+      }
+      if (target.id === 'battleContinueBtn') {
+        handleBattleContinue();
+        return;
+      }
+      if (target.id === 'battleCloseBtn') {
+        state.battle = null;
+        renderBattleOverlay();
+        return;
+      }
+      if (target.id === 'battleInstantEndingBtn') {
+        state.battle = null;
+        renderBattleOverlay();
+        triggerGameClear();
+        return;
+      }
+      if (target.id === 'battleReviveBtn') {
+        state.hp = state.maxHp;
+        state.px = 4;
+        state.py = 21;
+        state.battle = null;
+        renderBattleOverlay();
+        updateHud();
+        saveAndSyncPlayer();
+        showToast('🏥 已在襄陽城門滿血復活，保留所有線索！');
+      }
+    });
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init() {
+    state.data = window.DQ_POEM_RPG_DATA;
+    state.art = window.PIXEL_ART;
+    if (!state.data || !state.art) {
+      showToast('無法載入 rpg_data.js 或 pixel_art.js！');
+      return;
+    }
+
+    state.clientId = getOrCreateClientId();
+    buildPixelCache();
+    buildWorldMap();
+
+    const params = new URLSearchParams(window.location.search);
+    const defaultRoom = (state.data.meta && state.data.meta.recommendedRoomCode) || '607';
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) || 'null');
+    } catch (_err) {}
+
+    const initialRoom = sanitizeRoomCode(params.get('room') || (saved && saved.roomCode) || defaultRoom);
+    const roomInput = document.getElementById('roomCodeInput');
+    if (roomInput) roomInput.value = initialRoom;
+
+    connectRoomSync(initialRoom);
+
+    // 若有舊存檔且未過期重置，自動恢復冒險或填回資料
+    if (saved && Number(saved.localResetVersion || 0) >= Number(state.roomControl.resetVersion || 0)) {
+      const seatInput = document.getElementById('playerSeatInput');
+      const nameInput = document.getElementById('playerNameInput');
+      if (seatInput && saved.seatOrGroup) seatInput.value = saved.seatOrGroup;
+      if (nameInput && saved.playerName) nameInput.value = saved.playerName;
+
+      if (saved.roomCode === initialRoom && saved.elapsedSec > 0) {
+        state.seatOrGroup = saved.seatOrGroup || '第 1 組';
+        state.playerName = saved.playerName || '';
+        state.px = Number.isInteger(saved.px) ? saved.px : 4;
+        state.py = Number.isInteger(saved.py) ? saved.py : 21;
+        state.dir = saved.dir || 'down';
+        state.hp = Number(saved.hp || 100);
+        state.mp = Number(saved.mp || 30);
+        state.items = saved.items || { jishu_riceball: 2, bamboo_pouch: 2 };
+        state.cluesFound = saved.cluesFound || {};
+        state.monstersDefeated = saved.monstersDefeated || {};
+        state.answeredQIds = saved.answeredQIds || {};
+        state.status = saved.status || 'exploring';
+        state.elapsedSec = Number(saved.elapsedSec || 0);
+        state.clearedAt = saved.clearedAt || null;
+        state.localResetVersion = Number(saved.localResetVersion || 0);
+      }
+    }
+
+    if (params.get('mode') === 'teacher') {
+      openModal('teacher');
+    }
+
+    bindInputs();
+    updateHud();
+
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === LOCAL_ROOM_PREFIX + state.roomCode && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          if (parsed.players) state.remotePlayers = { ...parsed.players };
+          if (parsed.control) applyRemoteControl(parsed.control);
+          if (state.modalType === 'teacher' || state.modalType === 'victory') renderModal();
+        } catch (_err) {}
+      }
+    });
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

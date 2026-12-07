@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>過故人莊勇者傳｜SFC 勇者鬥惡龍風・詩意探索 RPG</title>
+  <meta name="description" content="翰林六上第十課孟浩然《過故人莊》SFC 勇者鬥惡龍風格 2D RPG 互動網頁，支援先探索詩意再打怪、古音標注與教師破關速度即時排行榜">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C94A38'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23FAF6EE' stroke-width='2.5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='32' font-weight='bold' fill='%23FAF6EE' font-family='serif'%3E%E8%8E%8A%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Firebase JS SDK v10 compat CDN（即時追蹤破關速度排行榜） -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <!-- QR Code 生成套件 CDN（內建備援） -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <!-- 題庫、點陣美術與主遊戲引擎 -->
+  <script defer src="rpg_data.js"></script>
+  <script defer src="pixel_art.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="rpg-shell">
+    <div class="rpg-container">
+      <!-- 頂部導覽列 -->
+      <header class="rpg-topbar dq-window" role="banner">
+        <div class="topbar-left">
+          <span class="seal-stamp">詩意勇者</span>
+          <span class="rpg-title">過故人莊勇者傳</span>
+          <span class="zone-pill" id="zonePill">📍 襄陽城門</span>
+        </div>
+        <div class="topbar-right">
+          <span class="timer-pill" id="timerPill" title="破關計時器">⏱ 00:00</span>
+          <button type="button" class="dq-btn audio-btn" id="audioToggleBtn" aria-label="切換 16-bit 音效靜音">🔊 音效開</button>
+          <button type="button" class="dq-btn dq-btn-primary notebook-btn" id="openNotebookBtn">📜 詩集筆記 (0/8)</button>
+          <button type="button" class="dq-btn dq-btn-gold teacher-btn" id="openTeacherBtn">👩‍🏫 速度榜</button>
+        </div>
+      </header>
+
+      <!-- 角色狀態列：文心 (HP) / 詩氣 (MP) / 詩意碎片進度 -->
+      <section class="status-hud" aria-label="勇者狀態欄">
+        <div class="stat-card dq-window stat-wenxin is-healthy" id="statWenxinCard">
+          <div class="stat-row">
+            <span class="stat-label">❤️ 文心（精神 HP）</span>
+            <span class="stat-value" id="hpValueText">100 / 100</span>
+          </div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" id="hpBarFill" style="width:100%;"></div></div>
+        </div>
+
+        <div class="stat-card dq-window stat-shiqi is-healthy" id="statShiqiCard">
+          <div class="stat-row">
+            <span class="stat-label">✨ 詩氣（靈感 MP）</span>
+            <span class="stat-value" id="mpValueText">30 / 30</span>
+          </div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" id="mpBarFill" style="width:100%;"></div></div>
+        </div>
+
+        <div class="stat-card dq-window stat-clues is-healthy" id="statCluesCard">
+          <div class="stat-row">
+            <span class="stat-label">🎋 詩意碎片／討伐</span>
+            <span class="stat-value" id="clueValueText">0/8 · 0/5怪</span>
+          </div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" id="clueBarFill" style="width:0%;"></div></div>
+        </div>
+      </section>
+
+      <!-- 遊戲主視窗 -->
+      <main class="rpg-stage">
+        <div class="game-viewport">
+          <canvas id="gameCanvas" class="rpg-canvas" width="640" height="400" aria-label="過故人莊 RPG 像素探索地圖"></canvas>
+
+          <!-- 開局 DQ 經典標題畫面覆蓋層 -->
+          <div class="title-overlay" id="titleOverlay">
+            <div class="title-card dq-window">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="seal-stamp">SFC 16-bit RPG</span>
+                <span class="zone-pill">⏱ 目標約 20 分鐘</span>
+              </div>
+              <h1 class="title-hero-heading">⚔️ 過故人莊勇者傳</h1>
+              <p style="margin:0;color:rgba(248,246,238,0.88);font-size:0.96rem;">
+                化身唐代詩人<strong>孟浩然</strong>！先走訪城門、綠樹林、青山坡（<span class="ancient-ruby">斜 <span class="zhuyin-tag">ㄒㄧㄚˊ</span></span>）、場圃與開軒木屋收集詩意碎片，再詠詩打敗重陽菊花魔王！
+              </p>
+
+              <form class="lobby-form" id="lobbyForm">
+                <div class="lobby-row">
+                  <div>
+                    <label for="playerSeatInput" style="display:block;font-size:0.86rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">座號或組別</label>
+                    <input id="playerSeatInput" class="dq-input" type="text" maxlength="12" placeholder="例：05 號 或 第 1 組" value="第 1 組">
+                  </div>
+                  <div>
+                    <label for="playerNameInput" style="display:block;font-size:0.86rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">勇者姓名／暱稱</label>
+                    <input id="playerNameInput" class="dq-input" type="text" maxlength="16" placeholder="例：王小明（選填）">
+                  </div>
+                </div>
+                <div>
+                  <label for="roomCodeInput" style="display:block;font-size:0.86rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">🏫 教室代碼（預設 607，用來同步教師破關速度榜）</label>
+                  <input id="roomCodeInput" class="dq-input" type="text" maxlength="20" value="607" placeholder="607">
+                </div>
+
+                <button type="submit" class="dq-btn dq-btn-primary" id="startAdventureBtn">
+                  <span class="dq-cursor" aria-hidden="true">▶</span>開始《過故人莊》大冒險
+                </button>
+                <button type="button" class="dq-btn dq-btn-gold" id="openTeacherFromTitleBtn">
+                  👩‍🏫 教師即時戰況與破關速度榜
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 地圖對話窗覆蓋層 -->
+          <div class="dialog-overlay hidden" id="dialogOverlay" role="region" aria-live="polite">
+            <div class="dialog-box dq-window" id="dialogBox">
+              <div class="dialog-speaker" id="dialogSpeaker">NPC</div>
+              <div class="dialog-text" id="dialogText"></div>
+              <div class="dialog-prompt" id="dialogPrompt">▼ 點擊對話框或按 A 鍵繼續</div>
+            </div>
+          </div>
+
+          <!-- SFC DQ 回合制戰鬥覆蓋層 -->
+          <div class="battle-overlay hidden" id="battleOverlay" role="region" aria-live="polite"></div>
+        </div>
+
+        <!-- 下方掌機觸控操作區 (D-Pad + A/B) -->
+        <section class="controller-deck dq-window" aria-label="遊戲手把控制區">
+          <div class="dpad-zone">
+            <div class="dpad">
+              <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="向上移動">▲</button>
+              <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左移動">◀</button>
+              <div class="dpad-center" aria-hidden="true">移動</div>
+              <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右移動">▶</button>
+              <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="向下移動">▼</button>
+            </div>
+          </div>
+
+          <div class="deck-center-status">
+            <div id="nearbyPromptText" style="font-weight:700;color:var(--dq-gold-bright);min-height:24px;">
+              🧭 往東北方的「故人莊」前進，沿途記得調查閃光點與路人！
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="dq-btn" id="quickHealBtn" style="min-height:44px;padding:6px 12px;font-size:0.88rem;">🍙 雞黍飯糰 (2)</button>
+              <button type="button" class="dq-btn" id="quickNotebookBtn" style="min-height:44px;padding:6px 12px;font-size:0.88rem;">📖 翻閱詩集筆記</button>
+            </div>
+            <div class="keyboard-hint">鍵盤：方向鍵 / WASD 移動 ・ 空白 / Enter 調查對話 ・ M 詩集筆記</div>
+          </div>
+
+          <div class="ab-zone">
+            <button type="button" class="action-btn btn-b" id="btnB" aria-label="B 鍵：詩集筆記或返回">
+              <span>B</span>
+              <span class="btn-sub">筆記/返</span>
+            </button>
+            <button type="button" class="action-btn btn-a" id="btnA" aria-label="A 鍵：調查對話或確認">
+              <span>A</span>
+              <span class="btn-sub">調查/確</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- 共用彈窗（詩集筆記 / 教師破關速度榜 / QR Code / 通關結算） -->
+    <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+      <div class="modal-dialog dq-window" id="modalDialog">
+        <div id="modalContent"></div>
+      </div>
+    </div>
+
+    <!-- 系統通知 Toast -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</body>
+</html>
