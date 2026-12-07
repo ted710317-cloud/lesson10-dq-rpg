@@ -969,34 +969,49 @@
       ctx.drawImage(heroImg, hx, hy, DRAW_TILE, DRAW_TILE);
     }
 
-    // 5. 地標小路牌標籤（方便師生認出方位）
+    // 5. 地標詩句路牌（放大字體並高對比呈現，幫助學生邊探索邊熟記《過故人莊》詩句）
     const landmarks = [
-      { x: 6, y: 14, text: '1. 襄陽城' },
-      { x: 11, y: 18, text: '東城門 ➔' },
-      { x: 12, y: 9, text: '2. 綠樹村邊' },
-      { x: 14, y: 4, text: '青山郭外斜 ➔' },
-      { x: 21, y: 4, text: '青山木橋' },
-      { x: 29, y: 14, text: '3. 開軒木屋' },
-      { x: 31, y: 22, text: '場圃與桑麻' },
-      { x: 38, y: 11, text: '重陽花橋 ⬆' },
-      { x: 34, y: 8, text: '4. 重陽菊花田' },
-      { x: 29, y: 1, text: '故人莊' }
+      { x: 6, y: 14, text: '1. 襄陽城', isVerse: false },
+      { x: 11, y: 18, text: '東城門 ➔', isVerse: false },
+      { x: 12, y: 9, text: '2. 綠樹村邊合', isVerse: true },
+      { x: 14, y: 4, text: '青山郭外斜 ➔', isVerse: true },
+      { x: 21, y: 4, text: '青山木橋', isVerse: false },
+      { x: 29, y: 14, text: '3. 開軒面場圃', isVerse: true },
+      { x: 32, y: 23, text: '把酒話桑麻', isVerse: true },
+      { x: 37, y: 12, text: '重陽花橋 ⬆', isVerse: false },
+      { x: 35, y: 8, text: '4. 待到重陽日', isVerse: true },
+      { x: 32, y: 5, text: '還來就菊花', isVerse: true },
+      { x: 29, y: 2, text: '故人莊', isVerse: true }
     ];
-    ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+    ctx.save();
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     landmarks.forEach(function (lm) {
+      const fontSize = lm.isVerse ? 19 : 17;
+      ctx.font = '900 ' + fontSize + 'px "Noto Serif TC", "Noto Sans TC", sans-serif';
       const lx = Math.round((lm.x - camX) * DRAW_TILE + DRAW_TILE / 2);
       const ly = Math.round((lm.y - camY) * DRAW_TILE);
-      if (lx < -40 || lx > CANVAS_W + 40 || ly < 10 || ly > CANVAS_H) return;
-      const w = ctx.measureText(lm.text).width + 12;
-      ctx.fillStyle = 'rgba(11, 14, 20, 0.78)';
-      ctx.fillRect(lx - w / 2, ly - 14, w, 18);
-      ctx.strokeStyle = '#D99B26';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(lx - w / 2, ly - 14, w, 18);
-      ctx.fillStyle = '#FAF6EE';
-      ctx.fillText(lm.text, lx, ly - 1);
+      const textW = ctx.measureText(lm.text).width;
+      const boxW = Math.ceil(textW + 22);
+      const boxH = lm.isVerse ? 30 : 27;
+      if (lx < 0 || lx > CANVAS_W || ly < 0 || ly > CANVAS_H + 12) return;
+
+      const boxX = Math.max(4, Math.min(CANVAS_W - boxW - 4, Math.round(lx - boxW / 2)));
+      const boxY = Math.max(4, Math.min(CANVAS_H - boxH - 4, Math.round(ly - boxH + 4)));
+
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.90)';
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeStyle = lm.isVerse ? '#F6D265' : '#D99B26';
+      ctx.lineWidth = lm.isVerse ? 2.2 : 1.8;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+      ctx.shadowBlur = 3;
+      ctx.fillStyle = lm.isVerse ? '#FFF8DB' : '#F6D265';
+      ctx.fillText(lm.text, boxX + boxW / 2, boxY + boxH / 2 + 1);
+      ctx.shadowBlur = 0;
     });
+    ctx.restore();
   }
 
   /* ---------- 移動與地圖互動 ---------- */
