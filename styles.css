@@ -279,8 +279,53 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  gap: 5px;
+  padding: 6px 8px;
   overscroll-behavior: none;
+}
+
+/* 遊戲下方製作者印記浮水印（沿用 .author-seal-badge 膠囊樣式） */
+.teacher-watermark-bar {
+  width: 100%;
+  max-width: 1320px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  padding: 0 6px;
+}
+
+.author-seal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px 3px 4px;
+  border-radius: 9999px;
+  background: rgba(17, 23, 34, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(217, 155, 38, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  opacity: 0.9;
+}
+
+.author-seal-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #D4A64A;
+  flex-shrink: 0;
+}
+
+.author-seal-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(248, 246, 238, 0.92);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 /* 直式小螢幕才顯示的提示條 */
@@ -1334,7 +1379,9 @@ select {
   }
 
   .switch-console {
-    height: 100%;
+    flex: 1;
+    min-height: 0;
+    height: auto;
     max-height: 100%;
   }
 }
@@ -1407,6 +1454,24 @@ select {
   .stat-bar-track {
     height: 4px;
   }
+
+  .teacher-watermark-bar {
+    padding: 0 4px;
+  }
+
+  .author-seal-badge {
+    gap: 6px;
+    padding: 2px 10px 2px 3px;
+  }
+
+  .author-seal-avatar {
+    width: 20px;
+    height: 20px;
+  }
+
+  .author-seal-text {
+    font-size: 0.7rem;
+  }
 }
 
 /* 手機直式 Game Boy 遊玩模式 (orientation: portrait 且 < 720px)：一屏免捲動，絕不影響 >=720px 與橫式 Switch */
@@ -1422,7 +1487,8 @@ select {
     max-height: 100dvh;
     overflow: hidden;
     justify-content: flex-start;
-    padding: 6px;
+    gap: 4px;
+    padding: 5px 6px;
   }
 
   .orientation-hint {
@@ -1430,7 +1496,9 @@ select {
   }
 
   .switch-console {
-    height: 100%;
+    flex: 1;
+    min-height: 0;
+    height: auto;
     max-height: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1736,6 +1804,25 @@ select {
 
   .action-btn .btn-sub {
     font-size: 0.56rem;
+  }
+
+  .teacher-watermark-bar {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .author-seal-badge {
+    gap: 6px;
+    padding: 2px 10px 2px 3px;
+  }
+
+  .author-seal-avatar {
+    width: 22px;
+    height: 22px;
+  }
+
+  .author-seal-text {
+    font-size: 0.72rem;
   }
 }
 
