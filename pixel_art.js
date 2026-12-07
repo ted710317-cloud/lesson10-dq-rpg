@@ -5,7 +5,7 @@
    結構：
      - PIXEL_ART.meta       尺寸與透明字元定義（'.' 與 ' ' 皆代表透明）
      - PIXEL_ART.palette    唐風山水田園 SNES 色盤（字元鍵 -> #RRGGBB）
-     - PIXEL_ART.tiles      16x16 地圖磚塊矩陣（16 種場景磚）
+     - PIXEL_ART.tiles      16x16 地圖磚塊矩陣（19 種場景磚）
      - PIXEL_ART.sprites    16x16 角色行走／NPC 精靈（meng 含 4 向各 2 幀）
      - PIXEL_ART.monsters   戰鬥怪物立繪（24x24 四隻精怪 + 32x32 菊花魔王）
    ========================================================================== */
@@ -44,12 +44,14 @@
       d: '#2E6F5E', /* 竹林青綠 */
       D: '#1B493E', /* 濃蔭深竹綠 */
 
-      /* 郭外青山與石碑灰 */
+      /* 郭外青山、襄陽青石城磚與石碑灰 */
       b: '#95C2C7', /* 遠山雲嵐亮藍青 */
       m: '#4E858E', /* 青山中調 */
       M: '#2B5663', /* 山巒深青黛 */
-      S: '#A3ACB2', /* 古碑淺石灰 */
-      s: '#6A737B', /* 石碑陰影灰 */
+      S: '#A3ACB2', /* 古碑／城磚亮石灰 */
+      s: '#6A737B', /* 石碑／廣場石縫陰影灰 */
+      q: '#84909A', /* 襄陽青石城磚亮灰藍 */
+      Q: '#525D68', /* 襄陽青石城牆深陰影 */
 
       /* 泥土路徑、茅屋木紋與曬穀場 */
       T: '#E8CC88', /* 稻穀／茅草高光 */
@@ -403,6 +405,66 @@
         '.......YY.......',
         '................',
         '................'
+      ],
+
+      /* 17. 襄陽城青石厚城牆與頂部城垛（正方形古城圍牆） */
+      city_wall: [
+        'KKKKKKkkKKKKKKkk',
+        'KSSSSKkkKSSSSKkk',
+        'KqqqqKkkKqqqqKkk',
+        'KKKKKKKKKKKKKKKK',
+        'SSSSSSSSSSSSSSSS',
+        'QQQQQQQQQQQQQQQQ',
+        'qqqQqqqqQqqqqQqq',
+        'qqqQqqqqQqqqqQqq',
+        'QQQQQQQQQQQQQQQQ',
+        'qQqqqqQqqqqQqqqq',
+        'qQqqqqQqqqqQqqqq',
+        'QQQQQQQQQQQQQQQQ',
+        'qqqQqqqqQqqqqQqq',
+        'SSSQSSSSQSSSSQSS',
+        'QQQQQQQQQQQQQQQQ',
+        'KKKKKKKKKKKKKKKK'
+      ],
+
+      /* 18. 襄陽城門（朱漆門框＋金釘拱門＋通行青石道） */
+      city_gate: [
+        'KKKKKKkkKKKKKKkk',
+        'KSSSSKkkKSSSSKkk',
+        'KqqqqKkkKqqqqKkk',
+        'KKKKRRRRRRRRKKKK',
+        'KqqKRYyyyyyRKqqK',
+        'KQQKRRRRRRRRKQQK',
+        'KqqKKKKKKKKKKqqK',
+        'KQQKrkSSSSkrKQQK',
+        'KqqKRKwwwwKRKqqK',
+        'KQQKRKwwwwKRKQQK',
+        'KqqKRKwSSwKRKqqK',
+        'KQQKRYwSSwYRKQQK',
+        'KqqKRKwwwwKRKqqK',
+        'KQQKRKwSSwKRKQQK',
+        'KqqKRKwwwwKRKQQK',
+        'KKKKSKwwwwKSKKKK'
+      ],
+
+      /* 19. 襄陽城內青石板廣場地磚 */
+      plaza: [
+        'sSSSSSSSsSSSSSSs',
+        'SqqqqqqqSqqqqqqS',
+        'SqqwqqqqSqqqqqqS',
+        'SqqqqqqqSqqwqqqS',
+        'SqqqqqqqSqqqqqqS',
+        'SqqqqqqqSqqqqqqS',
+        'SqqqqqqqSqqqqqqS',
+        'ssssssssssssssss',
+        'SSSSsSSSSSSSsSSS',
+        'qqqqSqqqqqqqSqqq',
+        'qqwqSqqqqqqqSqqq',
+        'qqqqSqqwqqqqSqqq',
+        'qqqqSqqqqqqqSqqq',
+        'qqqqSqqqqqqqSqqq',
+        'qqqqSqqqqqqqSqqq',
+        'ssssssssssssssss'
       ]
     },
 
