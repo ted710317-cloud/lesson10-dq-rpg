@@ -212,8 +212,11 @@
     py: 21,
     dir: 'down',
     stepFrame: 0,
-    moving: null, // { fromX, fromY, toX, toY, startMs }
+    moving: null, // { fromX, fromY, toX, toY, startMs, durationMs }
     heldDir: null,
+    analogActive: false,
+    analogPointerId: null,
+    analogMagnitude: 0,
     grassSteps: 0,
 
     // 勇者數值與收集進度
@@ -609,7 +612,8 @@
     let visX = state.px;
     let visY = state.py;
     if (state.moving) {
-      const t = Math.min(1, (nowMs - state.moving.startMs) / STEP_DURATION_MS);
+      const dur = state.moving.durationMs || STEP_DURATION_MS;
+      const t = Math.min(1, (nowMs - state.moving.startMs) / dur);
       visX = state.moving.fromX + (state.moving.toX - state.moving.fromX) * t;
       visY = state.moving.fromY + (state.moving.toY - state.moving.fromY) * t;
       if (t >= 1) {
@@ -724,7 +728,13 @@
   }
 
   /* ---------- 移動與地圖互動 ---------- */
-  function startStep(dir) {
+  function getAnalogStepDuration(mag) {
+    const DEADZONE = 0.20;
+    const t = Math.min(1, Math.max(0, (mag - DEADZONE) / (1 - DEADZONE)));
+    return Math.round(185 - t * 70); // 輕推慢走 185ms/格，推到底快跑 115ms/格
+  }
+
+  function startStep(dir, customDurationMs) {
     if (!state.started || state.moving || state.dialog || state.battle || state.modalType) return;
     state.dir = dir;
     const deltas = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -754,7 +764,8 @@
       fromY: state.py,
       toX: nx,
       toY: ny,
-      startMs: performance.now()
+      startMs: performance.now(),
+      durationMs: customDurationMs || STEP_DURATION_MS
     };
   }
 
@@ -934,6 +945,7 @@
   }
 
   function openDialog(speaker, lines, onComplete) {
+    if (typeof state.resetAnalog === 'function') state.resetAnalog();
     stopDialogSpeech();
     AudioEngine.playDialog();
     state.dialog = {
@@ -1034,6 +1046,7 @@
     if (!monster) return;
 
     AudioEngine.playEncounter();
+    if (typeof state.resetAnalog === 'function') state.resetAnalog();
     state.heldDir = null;
     state.moving = null;
 
@@ -1329,7 +1342,7 @@
     const totalMons = (state.data && state.data.monsters && state.data.monsters.length) || 5;
 
     const nbBtn = document.getElementById('openNotebookBtn');
-    if (nbBtn) nbBtn.textContent = '📜 詩集筆記 (' + clueCount + '/' + totalClues + ')';
+    if (nbBtn) nbBtn.textContent = '📜 筆記 (' + clueCount + '/' + totalClues + ')';
 
     // 文心 HP 色彩分級（>50% 白，25%~49% 金黃，<25% 紅警報）
     const hpPct = Math.round((state.hp / state.maxHp) * 100);
@@ -1360,7 +1373,7 @@
 
     const healBtn = document.getElementById('quickHealBtn');
     if (healBtn) {
-      healBtn.textContent = '🍙 雞黍飯糰 (' + (state.items.jishu_riceball || 0) + ')';
+      healBtn.textContent = '🍙 飯糰 (' + (state.items.jishu_riceball || 0) + ')';
       healBtn.disabled = (state.items.jishu_riceball || 0) <= 0 || state.hp >= state.maxHp;
     }
 
@@ -1865,9 +1878,10 @@
   }
 
   function gameLoop(nowMs) {
-    // 1. 連續按住方向鍵自動步進
+    // 1. 連續推動搖桿或按住方向鍵自動步進（依類比傾斜程度調整步速）
     if (state.started && state.heldDir && !state.moving && !state.dialog && !state.battle && !state.modalType) {
-      startStep(state.heldDir);
+      const stepDur = state.analogActive ? getAnalogStepDuration(state.analogMagnitude) : STEP_DURATION_MS;
+      startStep(state.heldDir, stepDur);
     }
 
     // 2. 更新計時器（未破關時持續計時，每 10 秒自動同步至教師速度榜）
@@ -1902,7 +1916,114 @@
       });
     }
 
-    // D-Pad 觸控與滑鼠長按支援
+    // 左握把類比式搖桿（Pointer Events 多指獨立操作，含 20% 死區、動態步速與放開回彈）
+    const analogBase = document.getElementById('analogBase');
+    const analogKnob = document.getElementById('analogKnob');
+    const analogPill = document.getElementById('analogStatusPill');
+    const dirIndicators = {
+      up: document.getElementById('analogDirUp'),
+      down: document.getElementById('analogDirDown'),
+      left: document.getElementById('analogDirLeft'),
+      right: document.getElementById('analogDirRight')
+    };
+
+    function setActiveDirIndicator(activeDir) {
+      Object.keys(dirIndicators).forEach(function (k) {
+        if (dirIndicators[k]) {
+          dirIndicators[k].classList.toggle('is-active', k === activeDir);
+        }
+      });
+    }
+
+    function updateAnalogFromPoint(clientX, clientY) {
+      if (!analogBase || !analogKnob) return;
+      const rect = analogBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const knobSize = analogKnob.offsetWidth || 54;
+      const maxR = Math.max(22, (rect.width - knobSize) / 2 + 4);
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      let dist = Math.hypot(dx, dy);
+      if (dist > maxR && dist > 0) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+        dist = maxR;
+      }
+
+      analogKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+      const mag = maxR > 0 ? dist / maxR : 0;
+      const DEADZONE = 0.20;
+
+      if (mag < DEADZONE) {
+        state.heldDir = null;
+        state.analogMagnitude = 0;
+        setActiveDirIndicator(null);
+        if (analogPill) analogPill.textContent = '🕹️ 輕推慢走・推滿快跑';
+        return;
+      }
+
+      const dir = Math.abs(dx) >= Math.abs(dy)
+        ? (dx >= 0 ? 'right' : 'left')
+        : (dy >= 0 ? 'down' : 'up');
+      state.heldDir = dir;
+      state.analogMagnitude = mag;
+      setActiveDirIndicator(dir);
+
+      const dirLabels = { up: '↑ 向上', down: '↓ 向下', left: '← 向左', right: '→ 向右' };
+      const speedTag = mag >= 0.78 ? '快跑' : '慢走';
+      if (analogPill) analogPill.textContent = dirLabels[dir] + ' · ' + speedTag;
+
+      if (state.started && !state.moving && !state.dialog && !state.battle && !state.modalType) {
+        startStep(dir, getAnalogStepDuration(mag));
+      }
+    }
+
+    function resetAnalogStick() {
+      state.analogActive = false;
+      state.analogPointerId = null;
+      state.heldDir = null;
+      state.analogMagnitude = 0;
+      setActiveDirIndicator(null);
+      if (analogKnob) {
+        analogKnob.classList.remove('is-dragging');
+        analogKnob.style.transform = 'translate(0px, 0px)';
+      }
+      if (analogPill) analogPill.textContent = '🕹️ 拖曳搖桿移動';
+    }
+
+    if (analogBase && analogKnob) {
+      state.resetAnalog = resetAnalogStick;
+      analogBase.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        state.analogActive = true;
+        state.analogPointerId = ev.pointerId;
+        analogKnob.classList.add('is-dragging');
+        try {
+          analogBase.setPointerCapture(ev.pointerId);
+        } catch (_err) {}
+        updateAnalogFromPoint(ev.clientX, ev.clientY);
+      });
+
+      analogBase.addEventListener('pointermove', function (ev) {
+        if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
+        ev.preventDefault();
+        updateAnalogFromPoint(ev.clientX, ev.clientY);
+      });
+
+      analogBase.addEventListener('pointerup', function (ev) {
+        if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
+        resetAnalogStick();
+      });
+
+      analogBase.addEventListener('pointercancel', function (ev) {
+        if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
+        resetAnalogStick();
+      });
+    }
+
+    // 向下相容舊版 D-Pad（若有）
     document.querySelectorAll('.dpad-btn').forEach(function (btn) {
       const dir = btn.getAttribute('data-dir');
       function press(ev) {
@@ -1921,9 +2042,16 @@
       btn.addEventListener('pointercancel', release);
     });
 
-    // A / B 實體虛擬按鈕
+    // 右握把 A / B 實體虛擬按鈕（含觸控壓下視覺回饋）
     const btnA = document.getElementById('btnA');
     const btnB = document.getElementById('btnB');
+    [btnA, btnB].forEach(function (btn) {
+      if (!btn) return;
+      btn.addEventListener('pointerdown', function () { btn.classList.add('is-pressed'); });
+      btn.addEventListener('pointerup', function () { btn.classList.remove('is-pressed'); });
+      btn.addEventListener('pointercancel', function () { btn.classList.remove('is-pressed'); });
+      btn.addEventListener('pointerleave', function () { btn.classList.remove('is-pressed'); });
+    });
     if (btnA) {
       btnA.addEventListener('click', function () {
         handleActionA();

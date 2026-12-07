@@ -1,49 +1,41 @@
 /* ==========================================================================
-   《過故人莊》× SFC 勇者鬥惡龍 V / VI 風格教育 RPG — 樣式表
+   《過故人莊》× Nintendo Switch 橫式掌機 × SFC 勇者鬥惡龍教育 RPG — 樣式表
    檔案：d:\padlet\lesson10_dq_rpg\styles.css
-   風格：SNES 16-bit 勇者鬥惡龍黑底雙層白金框 × 盛唐山水田園詩意美學
-   設備：iPad 橫式 (1024x768) / iPad 直式 (768x1024) / 桌機大螢幕 (1280x800+)
+   風格：Switch 雙側握把（左竹青／右硃砂金）× DQ 黑底雙層白金框 × 盛唐山水詩意
+   設備：iPad 橫式 (1024x768) / 桌機 (1280x800+) / 手機橫式 / 直式備援
    ==========================================================================
 
-   【主要 CSS Class 命名索引（供 index.html / app.js 整合使用）】
+   【主要 CSS Class 命名索引（供 index.html / game.js 整合使用）】
 
-   1. 全域與經典 DQ 視窗框：
-      - .rpg-shell / .rpg-container / .hidden / .sr-only
-      - .dq-window（黑底 #0B0E14 ＋ 雙層圓角白框 #F8F6EE ＋ 細金內框 #D99B26）
-      - .dq-cursor（閃爍白色「▶」游標）
-      - .dq-btn / .dq-cmd-btn / .dq-option-btn（最小觸控 >= 52px、選中/答對/答錯狀態）
+   1. Switch 橫式掌機三欄殼層 (.switch-console)：
+      - .rpg-shell / .switch-console（橫式/桌機三欄 100dvh 緊湊一屏，無須上下捲動）
+      - .orientation-hint（僅直式 < 720px 顯示：建議橫拿體驗 Switch 掌機手感）
+      - .joycon-left（左握把：竹青漸層、快捷鈕 .joycon-util-stack / .joycon-btn、類比搖桿）
+      - .switch-screen（中央黑色掌機螢幕框：精簡 .rpg-topbar + 單行 .status-hud + .game-viewport）
+      - .joycon-right（右握把：硃砂金漸層、速度榜鈕、Switch 斜置 .switch-ab-cluster A/B 鍵、.joycon-mini-btn 飯糰）
 
-   2. 頂部導覽與角色狀態列 (.rpg-topbar / .status-hud)：
-      - .rpg-topbar > .topbar-left(.seal-stamp + .rpg-title + .zone-pill) + .topbar-right(.timer-pill + .audio-btn + .notebook-btn + .teacher-btn)
-      - .status-hud > .stat-card(.stat-wenxin | .stat-shiqi | .stat-clues)
-      - 狀態文字與血條：.stat-value / .stat-bar-track > .stat-bar-fill
+   2. 擬真類比式搖桿 (.analog-joystick)：
+      - .analog-joystick > .analog-base（124x124px 凹槽底盤＋十字微刻度）
+      - .analog-dir-indicator(.dir-up | .dir-down | .dir-left | .dir-right | .is-active)（4 向亮燈提示）
+      - .analog-knob(.is-dragging)（54x54px 立體同心圓防滑帽，拖曳無延遲＋放開回彈）
+      - .joycon-prompt-pill / .keyboard-hint
+
+   3. 右握把 Switch A / B 動作鍵與小圓鍵：
+      - .switch-ab-cluster（斜置錯位雙大圓鍵）> .action-btn(.btn-a | .btn-b | .is-pressed)
+      - .joycon-mini-btn（如 🍙 飯糰補給小圓鍵）
+      - (亦保留 .controller-deck / .dpad 向下相容)
+
+   4. 經典 DQ 視窗框、狀態列與對話／戰鬥 (.dq-window / .status-hud / .game-viewport)：
+      - .dq-window / .dq-cursor（閃爍「▶」）/ .dq-btn / .dq-cmd-btn / .dq-option-btn
+      - .rpg-topbar / .status-hud > .stat-card(.stat-wenxin | .stat-shiqi | .stat-clues)
         狀態等級：.is-healthy（白字）、.is-warning（<50% 金黃）、.is-critical（<25% 硃砂紅警報）
+      - .game-viewport > canvas.rpg-canvas（pixelated）
+      - .title-overlay / .dialog-overlay > .dialog-box（含 .dialog-footer / .dialog-page-badge / .dialog-speed-btn / .dialog-tts-btn / .dialog-prompt）
+      - .battle-overlay（.monster-stage + .battle-log-box + .battle-menu-grid + .battle-quiz-panel + .matching-board）
 
-   3. 遊戲主視窗與畫布 (.rpg-stage / .game-viewport)：
-      - .game-viewport > canvas.rpg-canvas（image-rendering: pixelated）
-      - .title-overlay（開局選單／輸入姓名座號與房號 .title-card / .lobby-form）
-      - .dialog-overlay > .dialog-box（.dialog-speaker + .dialog-text[line-height:1.85] + .dialog-footer > .dialog-controls(.dialog-page-badge + .dialog-speed-btn + .dialog-tts-btn) + .dialog-prompt）
-      - .battle-overlay > .battle-scene（.monster-stage + .monster-canvas + .monster-name + .monster-hp-bar + .battle-log-box）
-      - .battle-menu-grid > .dq-cmd-btn（作答詠詩 / 對仗破陣 / 詩集錦囊 / 回村撤退）
-      - .battle-quiz-panel（.quiz-question + .poem-excerpt + .quiz-options > .dq-option-btn + .explanation-box）
-      - .matching-board（對仗雙子魔偶用雙欄點選配對：.matching-col-left / .matching-col-right / .match-card / .match-pair-badge）
-
-   4. 下方 SFC 掌機觸控操作區 (.controller-deck)：
-      - .controller-deck > .dpad-zone + .deck-center-status + .ab-zone
-      - .dpad（十字方向鍵）> .dpad-btn(.dpad-up | .dpad-down | .dpad-left | .dpad-right | .is-pressed)
-      - .ab-zone > .action-btn(.btn-a | .btn-b | .is-pressed)（>= 58px 大圓鍵，touch-action: none）
-      - .keyboard-hint（桌機鍵盤操作提示）
-
-   5. 古音注音標記：
-      - .ancient-ruby / .zhuyin-tag（用於「斜 ㄒㄧㄚˊ」「還 ㄏㄞˊ」）
-
-   6. 《詩集筆記》圖鑑彈窗 & 教師破關速度排行榜彈窗：
+   5. 古音注音與彈窗：
+      - .ancient-ruby / .zhuyin-tag
       - .modal-backdrop > .modal-dialog(.notebook-modal | .teacher-modal | .qr-modal)
-      - .notebook-tabs > .notebook-tab-btn(.is-active)
-      - .clue-grid > .clue-card(.is-unlocked | .is-locked)
-      - .poem-progress-lines > .poem-progress-line(.is-discovered)
-      - .speedrun-table > .speedrun-row(.rank-1 | .rank-2 | .rank-3) > .medal-badge + .time-badge
-      - .player-status-grid > .player-status-card(.is-online | .is-finished)
       - .qr-box / .room-code-display（置中對齊）
 
    ========================================================================== */
@@ -59,7 +51,7 @@
   --dq-danger: #E04F3E;
   --dq-success: #4CD97B;
 
-  /* 盛唐山水田園點綴色 */
+  /* 盛唐山水田園與 Switch 握把色票 */
   --tang-bamboo: #2E6F5E;
   --tang-bamboo-dark: #1B473C;
   --tang-teal: #1D7888;
@@ -72,10 +64,13 @@
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
 
-  /* 觸控與圓角 */
+  /* 觸控與搖桿規格 */
   --touch-min: 52px;
-  --dpad-btn-size: 56px;
-  --ab-btn-size: 66px;
+  --joycon-width: 174px;
+  --analog-base-size: 124px;
+  --analog-knob-size: 54px;
+  --ab-btn-size: 62px;
+  --dpad-btn-size: 54px;
   --radius-dq: 12px;
   --radius-btn: 12px;
 }
@@ -90,24 +85,25 @@ html {
   font-size: 16px;
   max-width: 100%;
   overflow-x: hidden;
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   padding: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 100%;
   overflow-x: hidden;
+  overscroll-behavior: none;
   font-family: var(--font-sans);
   color: var(--dq-border);
-  line-height: 1.55;
-  background-color: #131B20;
-  /* 唐風夜山青黛漸層襯底，讓黑底白框的 DQ 視窗更有立體對比 */
+  line-height: 1.5;
+  background-color: #10171C;
   background-image:
-    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(46, 111, 94, 0.32) 0%, transparent 65%),
-    radial-gradient(ellipse 75% 40% at 88% 10%, rgba(217, 155, 38, 0.16) 0%, transparent 60%),
-    linear-gradient(180deg, #121B21 0%, #19262B 55%, #11181C 100%);
+    radial-gradient(ellipse 80% 50% at 15% 10%, rgba(46, 111, 94, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 75% 45% at 88% 12%, rgba(201, 74, 56, 0.18) 0%, transparent 60%),
+    linear-gradient(180deg, #0E151A 0%, #172328 55%, #0D1216 100%);
   background-attachment: fixed;
 }
 
@@ -142,7 +138,7 @@ select {
 }
 
 /* ==========================================================================
-   1. 經典 SFC 勇者鬥惡龍黑底雙層白金框 (.dq-window) & 按鈕
+   1. 經典 SFC DQ 黑底雙層白金框 (.dq-window) & 通用按鈕
    ========================================================================== */
 .dq-window {
   background: var(--dq-bg);
@@ -151,13 +147,13 @@ select {
   border-radius: var(--radius-dq);
   box-shadow:
     inset 0 0 0 2px var(--dq-gold),
-    0 8px 24px rgba(0, 0, 0, 0.52);
+    0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .dq-window-title {
   margin: 0 0 10px;
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--dq-gold-bright);
   letter-spacing: 0.08em;
@@ -166,7 +162,6 @@ select {
   gap: 8px;
 }
 
-/* 經典閃爍白色「▶」游標 */
 .dq-cursor {
   display: inline-block;
   color: var(--dq-border);
@@ -179,13 +174,13 @@ select {
 .dq-cmd-btn,
 .dq-option-btn {
   min-height: var(--touch-min);
-  padding: 10px 16px;
+  padding: 10px 14px;
   border-radius: var(--radius-btn);
   border: 2px solid rgba(248, 246, 238, 0.65);
   background: var(--dq-bg-soft);
   color: var(--dq-border);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.98rem;
   line-height: 1.35;
   cursor: pointer;
   touch-action: manipulation;
@@ -213,8 +208,10 @@ select {
 .dq-btn:focus-visible,
 .dq-cmd-btn:focus-visible,
 .dq-option-btn:focus-visible,
-.dpad-btn:focus-visible,
-.action-btn:focus-visible {
+.joycon-btn:focus-visible,
+.joycon-mini-btn:focus-visible,
+.action-btn:focus-visible,
+.dpad-btn:focus-visible {
   outline: 3px solid var(--dq-gold-bright);
   outline-offset: 2px;
 }
@@ -252,126 +249,471 @@ select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 3px 9px;
-  border: 2px solid var(--tang-cinnabar);
+  padding: 2px 8px;
+  border: 1.5px solid var(--tang-cinnabar);
   border-radius: 6px;
   background: var(--tang-cinnabar);
   color: #FAF6EE;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 0.88rem;
-  letter-spacing: 0.1em;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
   flex-shrink: 0;
 }
 
 /* ==========================================================================
-   2. 主容器、頂部導覽列 (.rpg-topbar) & 狀態 HUD (.status-hud)
+   2. Nintendo Switch 橫式三欄掌機殼層 (.rpg-shell / .switch-console)
    ========================================================================== */
 .rpg-shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.rpg-container {
+  min-height: 100dvh;
   width: 100%;
-  max-width: 1060px;
-  margin: 0 auto;
-  padding: 12px 14px 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overscroll-behavior: none;
 }
 
-.rpg-topbar {
-  padding: 10px 14px;
+/* 直式小螢幕才顯示的提示條 */
+.orientation-hint {
+  display: none;
+  grid-area: hint;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(217, 155, 38, 0.22);
+  border: 1.5px solid var(--dq-gold);
+  color: var(--dq-gold-bright);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.switch-console {
+  width: 100%;
+  max-width: 1320px;
+  display: grid;
+  grid-template-columns: var(--joycon-width) minmax(0, 1fr) var(--joycon-width);
+  align-items: stretch;
+  border-radius: 36px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    0 0 0 2px rgba(248, 246, 238, 0.14);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+/* 左握把：竹青漸層掌機握把 */
+.joycon-left {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 16px 10px 18px;
+  background: linear-gradient(180deg, #3A8873 0%, #2E6F5E 48%, #1C4A3E 100%);
+  border-right: 3px solid #090C11;
+  border-radius: 36px 0 0 36px;
+  box-shadow:
+    inset 3px 3px 8px rgba(255, 255, 255, 0.22),
+    inset -3px -4px 10px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  user-select: none;
+}
+
+/* 右握把：硃砂紅 × 秋菊金漸層掌機握把 */
+.joycon-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 10px 18px;
+  background: linear-gradient(180deg, #DC5743 0%, #C94A38 48%, #A65624 100%);
+  border-left: 3px solid #090C11;
+  border-radius: 0 36px 36px 0;
+  box-shadow:
+    inset -3px 3px 8px rgba(255, 255, 255, 0.22),
+    inset 3px -4px 10px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  user-select: none;
+}
+
+.joycon-rail-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(11, 14, 20, 0.42);
+  border: 1px solid rgba(248, 246, 238, 0.35);
+  color: rgba(250, 246, 238, 0.9);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.joycon-util-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.joycon-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 2px solid rgba(248, 246, 238, 0.78);
+  background: rgba(11, 14, 20, 0.68);
+  color: var(--dq-border);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.joycon-btn:hover {
+  background: rgba(11, 14, 20, 0.88);
+  border-color: var(--dq-gold-bright);
+}
+
+.joycon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.joycon-prompt-pill {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(11, 14, 20, 0.45);
+  border: 1px solid rgba(248, 246, 238, 0.25);
+  color: rgba(250, 246, 238, 0.92);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* 中央黑色 Switch 螢幕框 */
+.switch-screen {
+  min-width: 0;
+  min-height: 0;
+  background: #080A0F;
+  border-top: 8px solid #151A24;
+  border-bottom: 8px solid #151A24;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* ==========================================================================
+   3. 擬真類比式搖桿 (.analog-joystick) & 右握把 Switch A/B 圓鍵
+   ========================================================================== */
+.analog-joystick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+}
+
+.analog-base {
+  position: relative;
+  width: var(--analog-base-size);
+  height: var(--analog-base-size);
+  border-radius: 50%;
+  background: radial-gradient(circle, #181E28 0%, #0D1118 68%, #07090D 100%);
+  border: 3px solid rgba(248, 246, 238, 0.34);
+  box-shadow:
+    inset 0 8px 18px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 8px rgba(255, 255, 255, 0.03),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 十字微刻度環 */
+.analog-base::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(248, 246, 238, 0.16);
+  pointer-events: none;
+}
+
+.analog-base::after {
+  content: "";
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* 4 向亮燈提示 */
+.analog-dir-indicator {
+  position: absolute;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: rgba(248, 246, 238, 0.36);
+  line-height: 1;
+  pointer-events: none;
+  transition: color 0.1s ease, text-shadow 0.1s ease, transform 0.1s ease;
+}
+
+.analog-dir-indicator.dir-up { top: 6px; left: 50%; transform: translateX(-50%); }
+.analog-dir-indicator.dir-down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.analog-dir-indicator.dir-left { left: 7px; top: 50%; transform: translateY(-50%); }
+.analog-dir-indicator.dir-right { right: 7px; top: 50%; transform: translateY(-50%); }
+
+.analog-dir-indicator.is-active {
+  color: var(--dq-gold-bright);
+  text-shadow: 0 0 8px rgba(245, 198, 59, 0.95);
+}
+
+/* 立體同心圓防滑搖桿帽 */
+.analog-knob {
+  position: relative;
+  z-index: 2;
+  width: var(--analog-knob-size);
+  height: var(--analog-knob-size);
+  border-radius: 50%;
+  border: 2px solid rgba(248, 246, 238, 0.48);
+  background:
+    radial-gradient(circle at 35% 32%, #596578 0%, #2C3442 52%, #131720 100%);
+  box-shadow:
+    inset 0 0 0 6px rgba(11, 14, 20, 0.42),
+    inset 0 0 0 8px rgba(255, 255, 255, 0.09),
+    0 6px 14px rgba(0, 0, 0, 0.85);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+/* 拖曳時無延遲跟手＋金色外發光 */
+.analog-knob.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  border-color: var(--dq-gold-bright);
+  box-shadow:
+    inset 0 0 0 6px rgba(11, 14, 20, 0.42),
+    inset 0 0 0 8px rgba(245, 198, 59, 0.2),
+    0 0 0 4px rgba(245, 198, 59, 0.48),
+    0 0 20px rgba(245, 198, 59, 0.45);
+}
+
+/* 右握把 Switch 斜置 A / B 大圓鍵 */
+.switch-ab-cluster {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.action-btn {
+  width: var(--ab-btn-size);
+  height: var(--ab-btn-size);
+  border-radius: 50%;
+  border: 3px solid var(--dq-border);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.72), 0 8px 16px rgba(0, 0, 0, 0.42);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.switch-ab-cluster .action-btn.btn-a {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+.switch-ab-cluster .action-btn.btn-b {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  margin-top: 0;
+}
+
+.action-btn .btn-sub {
+  font-size: 0.64rem;
+  font-weight: 700;
+  opacity: 0.94;
+}
+
+.action-btn.btn-a {
+  background: linear-gradient(180deg, #F5C63B 0%, #C78312 100%);
+  color: #1A140A;
+}
+
+.action-btn.btn-b {
+  background: linear-gradient(180deg, #388872 0%, #1C4F41 100%);
+}
+
+.action-btn:active,
+.action-btn.is-pressed {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+}
+
+.joycon-mini-btn {
+  min-width: 56px;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid rgba(248, 246, 238, 0.8);
+  background: rgba(11, 14, 20, 0.72);
+  color: var(--dq-border);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.joycon-mini-btn:active {
+  transform: translateY(2px);
+}
+
+/* ==========================================================================
+   4. 螢幕內精簡頂部資訊列 (.rpg-topbar) & 單行狀態欄 (.status-hud)
+   ========================================================================== */
+.rpg-topbar {
+  padding: 5px 10px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--dq-gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .topbar-left,
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .rpg-title {
   font-family: var(--font-serif);
-  font-size: 1.12rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--dq-border);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .zone-pill,
 .timer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 8px;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 7px;
   border: 1.5px solid var(--dq-gold);
   background: rgba(217, 155, 38, 0.14);
   color: var(--dq-gold-bright);
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
 .timer-pill {
   font-family: var(--font-mono);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
-.audio-btn,
-.notebook-btn,
-.teacher-btn {
-  min-height: 44px;
-  padding: 7px 12px;
-  font-size: 0.9rem;
-}
-
-/* 角色狀態欄：文心 (HP) / 詩氣 (MP) / 詩集線索 */
+/* 單行極簡狀態條 (~42px) */
 .status-hud {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .stat-card {
-  padding: 10px 14px;
+  padding: 4px 10px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--dq-gold);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  justify-content: center;
+  gap: 3px;
+  min-height: 40px;
 }
 
 .stat-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .stat-label {
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--dq-gold-bright);
-  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .stat-value {
   font-family: var(--font-mono);
-  font-size: 1.05rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--dq-border);
+  white-space: nowrap;
 }
 
-/* DQ 經典血量變色：白字 -> 金黃 -> 硃砂紅 */
 .stat-card.is-healthy .stat-value { color: var(--dq-border); }
 .stat-card.is-warning .stat-value { color: var(--dq-warn); }
 .stat-card.is-critical .stat-value {
@@ -385,10 +727,10 @@ select {
 
 .stat-bar-track {
   width: 100%;
-  height: 10px;
+  height: 6px;
   border-radius: 999px;
   background: #232A38;
-  border: 1px solid rgba(248, 246, 238, 0.35);
+  border: 1px solid rgba(248, 246, 238, 0.3);
   overflow: hidden;
 }
 
@@ -412,99 +754,99 @@ select {
 }
 
 /* ==========================================================================
-   3. 遊戲主視窗與像素 Canvas (.rpg-stage / .game-viewport)
+   5. 中央主視窗 (.rpg-stage / .game-viewport) 與覆蓋介面
    ========================================================================== */
 .rpg-stage {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .game-viewport {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  padding: 8px;
-  background: #07090D;
-  border: 3px solid var(--dq-border);
-  border-radius: 16px;
-  box-shadow:
-    inset 0 0 0 2px var(--dq-gold),
-    0 12px 32px rgba(0, 0, 0, 0.55);
-  overflow: hidden;
+  padding: 6px;
+  background: #06080C;
+  border: 2.5px solid var(--dq-border);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--dq-gold);
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .rpg-canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  max-height: 540px;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  object-fit: contain;
   background: #1A2820;
-  border-radius: 8px;
+  border-radius: 6px;
   image-rendering: -moz-crisp-edges;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
-/* 當標題或戰鬥覆蓋層開啟時，讓畫布退居底層，視窗依內容自然撐高避免裁切與內部捲動 */
-.game-viewport:has(.battle-overlay:not(.hidden)),
-.game-viewport:has(.title-overlay:not(.hidden)) {
-  min-height: 440px;
-}
-
 .game-viewport:has(.battle-overlay:not(.hidden)) .rpg-canvas,
 .game-viewport:has(.title-overlay:not(.hidden)) .rpg-canvas {
   position: absolute;
-  inset: 8px;
-  width: calc(100% - 16px);
-  height: calc(100% - 16px);
-  max-height: none;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
 }
 
-/* 開局標題／組別或玩家登入覆蓋層 */
+/* 標題與組別輸入覆蓋層 */
 .title-overlay {
   position: relative;
   z-index: 15;
-  min-height: 424px;
-  border-radius: 8px;
+  flex: 1 0 auto;
+  min-height: 100%;
+  border-radius: 6px;
   background: rgba(11, 14, 20, 0.88);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
 }
 
 .title-card {
   width: 100%;
-  max-width: 560px;
-  padding: 20px 22px;
+  max-width: 540px;
+  padding: 16px 18px;
 }
 
 .title-hero-heading {
   margin: 0 0 6px;
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  font-size: clamp(1.3rem, 2.8vw, 1.85rem);
   color: var(--dq-gold-bright);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 }
 
 .lobby-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .lobby-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .dq-input {
   width: 100%;
-  min-height: var(--touch-min);
-  padding: 10px 14px;
+  min-height: 46px;
+  padding: 8px 12px;
   border-radius: 10px;
   border: 2px solid rgba(248, 246, 238, 0.6);
   background: #141923;
@@ -517,25 +859,25 @@ select {
   border-color: var(--dq-gold-bright);
 }
 
-/* 對話窗覆蓋層（DQ 底部對話窗：邊玩邊讀慢速閱讀與朗讀控制） */
+/* 對話窗覆蓋層（慢速邊玩邊讀控制列） */
 .dialog-overlay {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
   z-index: 12;
-  max-height: calc(100% - 32px);
+  max-height: calc(100% - 24px);
 }
 
 .dialog-box {
-  padding: 16px 20px;
-  min-height: 124px;
+  padding: 14px 18px;
+  min-height: 112px;
   max-height: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .dialog-speaker {
@@ -543,17 +885,17 @@ select {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 3px 12px;
+  padding: 2px 11px;
   border-radius: 6px;
   background: var(--dq-gold);
   color: #141018;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .dialog-text {
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   line-height: 1.85;
   letter-spacing: 0.02em;
   color: var(--dq-border);
@@ -563,7 +905,7 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
+  gap: 8px 12px;
   flex-wrap: wrap;
   padding-top: 8px;
   margin-top: 2px;
@@ -588,19 +930,18 @@ select {
   border: 1.5px solid rgba(248, 246, 238, 0.38);
   color: var(--dq-border);
   font-family: var(--font-mono);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
 }
 
 .dialog-speed-btn,
 .dialog-tts-btn {
   min-height: 44px;
-  padding: 7px 13px;
+  padding: 6px 12px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -617,9 +958,7 @@ select {
   color: var(--dq-gold-bright);
 }
 
-.dialog-speed-btn:hover {
-  background: rgba(217, 155, 38, 0.28);
-}
+.dialog-speed-btn:hover { background: rgba(217, 155, 38, 0.28); }
 
 .dialog-tts-btn {
   border: 1.5px solid rgba(100, 194, 209, 0.78);
@@ -627,9 +966,7 @@ select {
   color: #DDF6FA;
 }
 
-.dialog-tts-btn:hover {
-  background: rgba(29, 120, 136, 0.46);
-}
+.dialog-tts-btn:hover { background: rgba(29, 120, 136, 0.46); }
 
 .dialog-tts-btn.is-speaking,
 .dialog-speed-btn.is-active {
@@ -638,32 +975,22 @@ select {
   color: #FFFFFF;
 }
 
-.dialog-speed-btn:active,
-.dialog-tts-btn:active {
-  transform: scale(0.96);
-}
-
-.dialog-speed-btn:focus-visible,
-.dialog-tts-btn:focus-visible {
-  outline: 3px solid var(--dq-gold-bright);
-  outline-offset: 2px;
-}
-
 .dialog-prompt {
   margin-left: auto;
   color: var(--dq-gold-bright);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   white-space: nowrap;
   animation: dq-blink 0.9s steps(2, start) infinite;
 }
 
-/* 戰鬥畫面覆蓋層（不裁切、iPad 橫直式免捲動完整呈現） */
+/* 戰鬥畫面覆蓋層（於中央螢幕內安全捲動，不撐爆左右握把） */
 .battle-overlay {
   position: relative;
   z-index: 14;
-  min-height: 424px;
-  border-radius: 8px;
+  flex: 1 0 auto;
+  min-height: 100%;
+  border-radius: 6px;
   background:
     radial-gradient(ellipse 75% 50% at 50% 35%, rgba(46, 111, 94, 0.42) 0%, rgba(11, 14, 20, 0.96) 75%);
   padding: 10px 12px;
@@ -677,8 +1004,7 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding-top: 2px;
+  gap: 4px;
 }
 
 .monster-header {
@@ -691,14 +1017,14 @@ select {
 
 .monster-name {
   font-family: var(--font-serif);
-  font-size: 1.12rem;
+  font-size: 1.08rem;
   font-weight: 700;
   color: var(--dq-gold-bright);
 }
 
 .monster-hp-bar {
-  width: min(240px, 82%);
-  height: 11px;
+  width: min(220px, 80%);
+  height: 10px;
   border-radius: 999px;
   background: #232A38;
   border: 1.5px solid var(--dq-border);
@@ -712,37 +1038,28 @@ select {
 }
 
 .monster-canvas {
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
 }
 
-/* 進入答題／道具／結算面板時精簡怪物區尺寸，確保 iPad 橫直式單屏全覽 */
 .battle-overlay:has(.battle-quiz-panel) .monster-stage {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px 14px;
+  gap: 8px 14px;
 }
 
-.battle-overlay:has(.battle-quiz-panel) .monster-hp-bar {
-  width: 150px;
-}
+.battle-overlay:has(.battle-quiz-panel) .monster-hp-bar { width: 140px; }
+.battle-overlay:has(.battle-quiz-panel) .monster-canvas { width: 64px; height: 64px; }
 
-.battle-overlay:has(.battle-quiz-panel) .monster-canvas {
-  width: 72px;
-  height: 72px;
-}
-
-.monster-canvas.is-hit {
-  animation: dq-hit-flash 0.35s ease;
-}
+.monster-canvas.is-hit { animation: dq-hit-flash 0.35s ease; }
 
 .battle-log-box {
-  padding: 8px 12px;
-  font-size: 0.94rem;
+  padding: 7px 12px;
+  font-size: 0.92rem;
   line-height: 1.48;
 }
 
@@ -752,37 +1069,30 @@ select {
   gap: 8px;
 }
 
-.dq-cmd-btn {
-  justify-content: flex-start;
-  padding: 10px 14px;
-}
-
-.dq-cmd-btn.is-active {
-  border-color: var(--dq-gold-bright);
-  background: #243044;
-}
+.dq-cmd-btn { justify-content: flex-start; padding: 10px 14px; }
+.dq-cmd-btn.is-active { border-color: var(--dq-gold-bright); background: #243044; }
 
 .battle-quiz-panel {
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 .quiz-question {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   color: var(--dq-border);
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .poem-excerpt {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-left: 4px solid var(--dq-gold);
   background: rgba(255, 255, 255, 0.06);
   border-radius: 0 8px 8px 0;
   font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: 1.06rem;
   letter-spacing: 0.08em;
 }
 
@@ -792,111 +1102,41 @@ select {
   gap: 8px;
 }
 
-.dq-option-btn {
-  justify-content: flex-start;
-  text-align: left;
-  font-size: 0.96rem;
-}
-
-.dq-option-btn.is-selected {
-  border-color: var(--dq-gold-bright);
-  background: rgba(217, 155, 38, 0.22);
-}
-
-.dq-option-btn.is-correct {
-  border-color: var(--dq-success);
-  background: rgba(30, 126, 72, 0.38);
-  color: #D1FAE5;
-}
-
-.dq-option-btn.is-wrong {
-  border-color: var(--dq-danger);
-  background: rgba(201, 74, 56, 0.36);
-  color: #FEE2E2;
-  animation: dq-shake 0.34s ease;
-}
+.dq-option-btn { justify-content: flex-start; text-align: left; font-size: 0.94rem; }
+.dq-option-btn.is-selected { border-color: var(--dq-gold-bright); background: rgba(217, 155, 38, 0.22); }
+.dq-option-btn.is-correct { border-color: var(--dq-success); background: rgba(30, 126, 72, 0.38); color: #D1FAE5; }
+.dq-option-btn.is-wrong { border-color: var(--dq-danger); background: rgba(201, 74, 56, 0.36); color: #FEE2E2; animation: dq-shake 0.34s ease; }
 
 .explanation-box {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: 8px;
   background: rgba(46, 111, 94, 0.26);
   border: 1px solid rgba(217, 155, 38, 0.55);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   line-height: 1.65;
 }
 
-/* 對仗雙子魔偶用雙欄點選配對 */
-.matching-board {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.matching-col {
-  padding: 10px;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.matching-col-left {
-  background: rgba(29, 120, 136, 0.2);
-  border: 2px solid #45A7B8;
-}
-
-.matching-col-right {
-  background: rgba(217, 155, 38, 0.16);
-  border: 2px solid var(--dq-gold);
-}
-
+.matching-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.matching-col { padding: 10px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+.matching-col-left { background: rgba(29, 120, 136, 0.2); border: 2px solid #45A7B8; }
+.matching-col-right { background: rgba(217, 155, 38, 0.16); border: 2px solid var(--dq-gold); }
 .match-card {
-  min-height: 52px;
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 2px solid rgba(248, 246, 238, 0.55);
-  background: var(--dq-bg-soft);
-  color: var(--dq-border);
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
+  min-height: 52px; width: 100%; padding: 8px 12px; border-radius: 10px;
+  border: 2px solid rgba(248, 246, 238, 0.55); background: var(--dq-bg-soft); color: var(--dq-border);
+  font-weight: 700; cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
 }
+.match-card.is-selected { border-color: var(--dq-danger); background: rgba(224, 79, 62, 0.28); }
+.match-card.is-matched, .match-card.is-locked { border-color: var(--dq-success); background: rgba(30, 126, 72, 0.35); color: #D1FAE5; cursor: default; }
+.match-card.is-wrong { border-color: var(--dq-danger); animation: dq-shake 0.34s ease; }
+.match-pair-badge { padding: 2px 7px; border-radius: 6px; background: var(--dq-success); color: #0B0E14; font-size: 0.78rem; font-weight: 800; }
 
-.match-card.is-selected {
-  border-color: var(--dq-danger);
-  background: rgba(224, 79, 62, 0.28);
-}
-
-.match-card.is-matched,
-.match-card.is-locked {
-  border-color: var(--dq-success);
-  background: rgba(30, 126, 72, 0.35);
-  color: #D1FAE5;
-  cursor: default;
-}
-
-.match-card.is-wrong {
-  border-color: var(--dq-danger);
-  animation: dq-shake 0.34s ease;
-}
-
-.match-pair-badge {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--dq-success);
-  color: #0B0E14;
-  font-size: 0.78rem;
-  font-weight: 800;
-}
+/* 向下相容舊版下方手把區塊（若保留不使用時不干擾） */
+.controller-deck { display: none; }
+.keyboard-hint { font-size: 0.76rem; color: rgba(248, 246, 238, 0.72); text-align: center; }
 
 /* ==========================================================================
-   4. 古音注音標記 (.ancient-ruby / .zhuyin-tag)
+   6. 古音注音標記 (.ancient-ruby / .zhuyin-tag)
    ========================================================================== */
 .ancient-ruby {
   display: inline-flex;
@@ -920,7 +1160,6 @@ select {
   letter-spacing: 0;
 }
 
-/* 亮底（詩集筆記宣紙卡片）內的古音樣式對比調整 */
 .clue-card .ancient-ruby,
 .poem-progress-line .ancient-ruby {
   background: #FDECE9;
@@ -929,147 +1168,10 @@ select {
 }
 
 .clue-card .zhuyin-tag,
-.poem-progress-line .zhuyin-tag {
-  color: #C94A38;
-}
+.poem-progress-line .zhuyin-tag { color: #C94A38; }
 
 /* ==========================================================================
-   5. 下方 SFC 掌機虛擬十字鍵與 A / B 大圓鍵 (.controller-deck)
-   ========================================================================== */
-.controller-deck {
-  padding: 14px 18px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 16px;
-}
-
-.dpad-zone {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.dpad {
-  display: grid;
-  grid-template-columns: repeat(3, var(--dpad-btn-size));
-  grid-template-rows: repeat(3, var(--dpad-btn-size));
-  gap: 4px;
-  touch-action: none;
-  user-select: none;
-}
-
-.dpad-btn {
-  width: var(--dpad-btn-size);
-  height: var(--dpad-btn-size);
-  border-radius: 10px;
-  border: 2.5px solid rgba(248, 246, 238, 0.75);
-  background: linear-gradient(180deg, #273142 0%, #151B26 100%);
-  color: var(--dq-border);
-  font-size: 1.25rem;
-  font-weight: 800;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 0 #07090D;
-  transition: transform 0.08s ease, background-color 0.1s ease;
-}
-
-.dpad-btn:active,
-.dpad-btn.is-pressed {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #07090D;
-  background: var(--tang-bamboo);
-  border-color: var(--dq-gold-bright);
-}
-
-.dpad-up { grid-column: 2; grid-row: 1; }
-.dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-center {
-  grid-column: 2;
-  grid-row: 2;
-  border-radius: 8px;
-  background: #141923;
-  border: 1.5px solid rgba(217, 155, 38, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--dq-gold);
-  font-size: 0.72rem;
-  font-weight: 700;
-  pointer-events: none;
-}
-.dpad-right { grid-column: 3; grid-row: 2; }
-.dpad-down { grid-column: 2; grid-row: 3; }
-
-.deck-center-status {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.keyboard-hint {
-  font-size: 0.84rem;
-  color: rgba(248, 246, 238, 0.78);
-}
-
-.ab-zone {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  touch-action: none;
-  user-select: none;
-}
-
-.action-btn {
-  width: var(--ab-btn-size);
-  height: var(--ab-btn-size);
-  border-radius: 50%;
-  border: 3px solid var(--dq-border);
-  color: #FFFFFF;
-  font-weight: 800;
-  font-size: 1.05rem;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.75);
-  transition: transform 0.08s ease;
-}
-
-.action-btn .btn-sub {
-  font-size: 0.68rem;
-  font-weight: 700;
-  opacity: 0.92;
-}
-
-.action-btn.btn-a {
-  background: linear-gradient(180deg, #D9533F 0%, #9E3425 100%);
-}
-
-.action-btn.btn-b {
-  background: linear-gradient(180deg, #357E6B 0%, #1F5245 100%);
-  margin-top: 16px;
-}
-
-.action-btn:active,
-.action-btn.is-pressed {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
-}
-
-/* ==========================================================================
-   6. 《詩集筆記》圖鑑彈窗 & 教師破關速度排行榜彈窗
+   7. 《詩集筆記》圖鑑彈窗、教師破關速度排行榜與 QR 彈窗
    ========================================================================== */
 .modal-backdrop {
   position: fixed;
@@ -1086,15 +1188,12 @@ select {
 .modal-dialog {
   width: 100%;
   max-width: 780px;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   padding: 20px 22px;
 }
 
-.qr-modal {
-  max-width: 480px;
-  text-align: center;
-}
+.qr-modal { max-width: 480px; text-align: center; }
 
 .modal-header {
   display: flex;
@@ -1107,212 +1206,75 @@ select {
   margin-bottom: 14px;
 }
 
-.notebook-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
+.notebook-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.notebook-tab-btn { min-height: 46px; padding: 8px 14px; }
+.notebook-tab-btn.is-active { background: var(--dq-gold); color: #141018; border-color: var(--dq-border); }
 
-.notebook-tab-btn {
-  min-height: 46px;
-  padding: 8px 14px;
-}
-
-.notebook-tab-btn.is-active {
-  background: var(--dq-gold);
-  color: #141018;
-  border-color: var(--dq-border);
-}
-
-/* 原詩解鎖進度列 */
-.poem-progress-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
+.poem-progress-lines { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .poem-progress-line {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--tang-paper);
-  color: var(--tang-ink);
-  border-left: 5px solid var(--tang-bamboo);
-  font-family: var(--font-serif);
-  font-size: 1.16rem;
-  font-weight: 700;
+  padding: 10px 14px; border-radius: 10px; background: var(--tang-paper); color: var(--tang-ink);
+  border-left: 5px solid var(--tang-bamboo); font-family: var(--font-serif); font-size: 1.14rem; font-weight: 700;
 }
-
 .poem-progress-line.is-locked {
-  background: #1B222D;
-  color: rgba(248, 246, 238, 0.55);
-  border-left-color: #475569;
-  font-family: var(--font-sans);
-  font-size: 0.96rem;
+  background: #1B222D; color: rgba(248, 246, 238, 0.55); border-left-color: #475569;
+  font-family: var(--font-sans); font-size: 0.96rem;
 }
 
-.clue-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
+.clue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.clue-card { padding: 12px 14px; border-radius: 12px; background: var(--tang-paper); color: var(--tang-ink); border: 2px solid #D9CBB2; }
+.clue-card.is-locked { background: #161C26; color: rgba(248, 246, 238, 0.58); border-color: rgba(248, 246, 238, 0.25); border-style: dashed; }
+.clue-title { font-family: var(--font-serif); font-weight: 700; font-size: 1.06rem; color: var(--tang-bamboo-dark); margin-bottom: 4px; }
 
-.clue-card {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--tang-paper);
-  color: var(--tang-ink);
-  border: 2px solid #D9CBB2;
-}
-
-.clue-card.is-locked {
-  background: #161C26;
-  color: rgba(248, 246, 238, 0.58);
-  border-color: rgba(248, 246, 238, 0.25);
-  border-style: dashed;
-}
-
-.clue-title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 1.06rem;
-  color: var(--tang-bamboo-dark);
-  margin-bottom: 4px;
-}
-
-/* 教師破關速度排行榜與即時監控 */
-.teacher-modal {
-  max-width: 900px;
-}
-
-.speedrun-table {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0 18px;
-}
-
+.teacher-modal { max-width: 900px; }
+.speedrun-table { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 18px; }
 .speedrun-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #151B26;
-  border: 1.5px solid rgba(248, 246, 238, 0.25);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 10px; background: #151B26; border: 1.5px solid rgba(248, 246, 238, 0.25);
 }
-
-.speedrun-row.rank-1 {
-  border-color: var(--dq-gold-bright);
-  background: rgba(217, 155, 38, 0.16);
-}
-
-.speedrun-row.rank-2 {
-  border-color: #CBD5E1;
-}
-
-.speedrun-row.rank-3 {
-  border-color: #CD7F32;
-}
+.speedrun-row.rank-1 { border-color: var(--dq-gold-bright); background: rgba(217, 155, 38, 0.16); }
+.speedrun-row.rank-2 { border-color: #CBD5E1; }
+.speedrun-row.rank-3 { border-color: #CD7F32; }
 
 .medal-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: #2B3444;
-  font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 8px; background: #2B3444; font-weight: 800;
 }
-
 .rank-1 .medal-badge { background: var(--dq-gold-bright); color: #141018; }
 .rank-2 .medal-badge { background: #CBD5E1; color: #141018; }
 .rank-3 .medal-badge { background: #CD7F32; color: #FFFFFF; }
 
 .time-badge {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  font-size: 1.08rem;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(46, 111, 94, 0.35);
-  border: 1px solid #4CD97B;
-  color: #D1FAE5;
+  font-family: var(--font-mono); font-weight: 800; font-size: 1.06rem; padding: 4px 10px;
+  border-radius: 8px; background: rgba(46, 111, 94, 0.35); border: 1px solid #4CD97B; color: #D1FAE5;
 }
 
-.player-status-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
-}
-
-.player-status-card {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #141923;
-  border: 1.5px solid rgba(248, 246, 238, 0.25);
-}
-
+.player-status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.player-status-card { padding: 10px 12px; border-radius: 10px; background: #141923; border: 1.5px solid rgba(248, 246, 238, 0.25); }
 .player-status-card.is-online { border-color: #4CD97B; }
 .player-status-card.is-finished { border-color: var(--dq-gold-bright); }
 
-/* QR Code 置中彈窗 */
 .qr-box {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  margin: 14px auto;
-  border-radius: 14px;
-  background: #FFFFFF;
+  display: flex; width: fit-content; align-items: center; justify-content: center;
+  padding: 16px; margin: 14px auto; border-radius: 14px; background: #FFFFFF;
 }
-
 .room-code-display {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  justify-content: center;
-  margin: 8px auto 14px;
-  padding: 6px 18px;
-  border-radius: 10px;
-  background: rgba(217, 155, 38, 0.2);
-  border: 2px solid var(--dq-gold);
-  color: var(--dq-gold-bright);
-  font-family: var(--font-mono);
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  display: flex; width: fit-content; align-items: center; justify-content: center;
+  margin: 8px auto 14px; padding: 6px 18px; border-radius: 10px;
+  background: rgba(217, 155, 38, 0.2); border: 2px solid var(--dq-gold); color: var(--dq-gold-bright);
+  font-family: var(--font-mono); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.14em;
 }
 
 .toast-container {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 95;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: min(360px, calc(100vw - 32px));
+  position: fixed; right: 16px; bottom: 16px; z-index: 95;
+  display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px));
 }
-
 .toast {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--dq-bg);
-  color: var(--dq-border);
-  border: 2px solid var(--dq-gold);
-  font-weight: 700;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  padding: 10px 14px; border-radius: 10px; background: var(--dq-bg); color: var(--dq-border);
+  border: 2px solid var(--dq-gold); font-weight: 700; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
 }
 
 /* ==========================================================================
-   7. 動畫與 RWD 響應式調整（iPad 橫直式 / 桌機 / 手機）
+   8. 動畫 & Switch 橫式一屏 RWD / 直式備援
    ========================================================================== */
 @keyframes dq-blink {
   0%, 49% { opacity: 1; }
@@ -1331,31 +1293,133 @@ select {
   25%, 75% { opacity: 0.25; filter: brightness(2.2); }
 }
 
-@media (max-width: 820px) {
-  .status-hud {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* 橫式與桌機：緊湊 100dvh Switch 一屏佈局（無須上下捲動） */
+@media (min-width: 720px), (orientation: landscape) and (min-width: 560px) {
+  .rpg-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
   }
 
-  .quiz-options,
-  .battle-menu-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .controller-deck {
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-  }
-
-  .deck-center-status {
-    grid-column: 1 / -1;
-    order: -1;
+  .switch-console {
+    height: 100%;
+    max-height: 100%;
   }
 }
 
-@media (max-width: 600px) {
+/* 中等寬度平板（如直式 iPad 768px 或窄橫屏）微縮握把以保留螢幕空間 */
+@media (max-width: 960px) {
   :root {
-    --dpad-btn-size: 54px;
-    --ab-btn-size: 58px;
+    --joycon-width: 142px;
+    --analog-base-size: 104px;
+    --analog-knob-size: 46px;
+    --ab-btn-size: 54px;
+  }
+
+  .switch-ab-cluster {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+/* 手機橫式超緊湊高度 (<= 500px 高) */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --joycon-width: 124px;
+    --analog-base-size: 94px;
+    --analog-knob-size: 42px;
+    --ab-btn-size: 50px;
+  }
+
+  .rpg-shell {
+    padding: 4px;
+  }
+
+  .joycon-left,
+  .joycon-right {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+
+  .joycon-btn {
+    min-height: 36px;
+    font-size: 0.74rem;
+    padding: 4px 6px;
+  }
+
+  .switch-ab-cluster {
+    width: 104px;
+    height: 104px;
+  }
+
+  .switch-screen {
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .stat-card {
+    min-height: 32px;
+    padding: 3px 8px;
+  }
+
+  .stat-bar-track {
+    height: 4px;
+  }
+}
+
+/* 直式手機備援 (orientation: portrait 且 < 720px)：顯示橫拿提示並將雙握把並排於螢幕下方 */
+@media (orientation: portrait) and (max-width: 719px) {
+  .rpg-shell {
+    height: auto;
+    min-height: 100dvh;
+    justify-content: flex-start;
+    padding: 8px;
+  }
+
+  .orientation-hint {
+    display: flex;
+  }
+
+  .switch-console {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "hint hint"
+      "screen screen"
+      "left right";
+    gap: 8px;
+    border-radius: 18px;
+    box-shadow: none;
+    overflow: visible;
+    height: auto;
+  }
+
+  .switch-screen {
+    grid-area: screen;
+    border-radius: 16px;
+    border: 3px solid #1C2330;
+    min-height: 320px;
+  }
+
+  .rpg-canvas {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+
+  .joycon-left {
+    grid-area: left;
+    border-radius: 20px;
+    border-right: none;
+    padding: 12px 8px;
+  }
+
+  .joycon-right {
+    grid-area: right;
+    border-radius: 20px;
+    border-left: none;
+    padding: 12px 8px;
   }
 
   .status-hud {
@@ -1363,23 +1427,16 @@ select {
   }
 
   .lobby-row,
+  .quiz-options,
+  .battle-menu-grid,
   .matching-board {
     grid-template-columns: 1fr;
   }
 
-  .rpg-canvas {
-    aspect-ratio: 4 / 3;
-  }
-
   .dialog-overlay {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    max-height: calc(100% - 20px);
-  }
-
-  .dialog-box {
-    padding: 12px 14px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
   }
 
   .dialog-prompt {
