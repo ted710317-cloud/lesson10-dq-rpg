@@ -192,17 +192,29 @@ select {
   transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.dq-btn:hover:not(:disabled),
-.dq-cmd-btn:hover:not(:disabled),
-.dq-option-btn:hover:not(:disabled) {
-  border-color: var(--dq-gold-bright);
-  background: #1F2838;
+@media (hover: hover) and (pointer: fine) {
+  .dq-btn:hover:not(:disabled),
+  .dq-cmd-btn:hover:not(:disabled),
+  .dq-option-btn:hover:not(:disabled) {
+    border-color: var(--dq-gold-bright);
+    background: #1F2838;
+  }
+
+  .dq-btn-primary:hover:not(:disabled) {
+    background: #388570;
+  }
 }
 
 .dq-btn:active:not(:disabled),
 .dq-cmd-btn:active:not(:disabled),
 .dq-option-btn:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+.dq-btn:focus:not(:focus-visible),
+.dq-cmd-btn:focus:not(:focus-visible),
+.dq-option-btn:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .dq-btn:focus-visible,
@@ -227,10 +239,6 @@ select {
   background: var(--tang-bamboo);
   border-color: var(--dq-border);
   color: #FFFFFF;
-}
-
-.dq-btn-primary:hover:not(:disabled) {
-  background: #388570;
 }
 
 .dq-btn-gold {
@@ -1120,6 +1128,7 @@ select {
 }
 
 .dq-option-btn { justify-content: flex-start; text-align: left; font-size: 0.94rem; }
+.dq-option-btn:focus:not(:focus-visible) { outline: none; }
 .dq-option-btn.is-selected { border-color: var(--dq-gold-bright); background: rgba(217, 155, 38, 0.22); }
 .dq-option-btn.is-correct { border-color: var(--dq-success); background: rgba(30, 126, 72, 0.38); color: #D1FAE5; }
 .dq-option-btn.is-wrong { border-color: var(--dq-danger); background: rgba(201, 74, 56, 0.36); color: #FEE2E2; animation: dq-shake 0.34s ease; }

@@ -37,7 +37,7 @@
   const CANVAS_W = 640;
   const CANVAS_H = 400;
   const STEP_DURATION_MS = 165;
-  const GRASS_ENCOUNTER_STEPS = 10;
+  const GRASS_ENCOUNTER_STEPS = 12;
 
   // 地磚代號對照表
   const T = {
@@ -446,6 +446,7 @@
     cluesFound: {},       // { clue_1: true, ... }
     monstersDefeated: {}, // { slime: true, ... }
     answeredQIds: {},     // { slime_q1: true, ... }
+    askedQIds: {},        // { slime_q1: true, ... } 已出過題目，避免重複抽題
     wrongCount: 0,
 
     // UI 覆蓋層狀態
@@ -630,26 +631,27 @@
     grid[16][3] = T.DOOR;
     grid[19][11] = T.CITY_GATE;
 
-    // 第一站城東郊：王維《鹿柴》詩碑、史萊姆草叢與北上官道（y=13 樹林隔離僅留 x=15..16 通路）
+    // 第一站城東郊：王維《鹿柴》詩碑、史萊姆草叢與北上官道（y=13 樹林隔離僅留單格 (15,13) 給 slime 把守）
     fillRect(13, 14, 20, 18, T.TALL_GRASS);
     fillRect(12, 19, 18, 19, T.PATH);
-    fillRect(15, 13, 16, 19, T.PATH); // 唯一北上進入第二站通道
+    fillRect(15, 13, 15, 19, T.PATH); // 唯一北上進入第二站單格出口
     fillRect(17, 19, 19, 21, T.PATH);
     grid[21][19] = T.STELE; // 王維《鹿柴》詩碑
     fillRect(1, 13, 14, 13, T.TREE);
-    fillRect(17, 13, 20, 13, T.TREE);
+    fillRect(16, 13, 20, 13, T.TREE);
 
-    // 4. 第二站（西北 x=1..20, y=1..12）：綠樹村邊合 ➔ 青山郭外斜 ➔ 過青山木橋 (21,5)
+    // 4. 第二站（西北 x=1..20, y=1..12）：綠樹村邊合 ➔ 青山郭外斜 ➔ 單格橋頭 (20,5) 過青山木橋 (21,5)
     fillRect(2, 4, 5, 12, T.TREE);
     fillRect(10, 9, 12, 11, T.TREE);
     fillRect(7, 5, 18, 9, T.TALL_GRASS);
-    fillRect(15, 7, 16, 12, T.PATH); // 承接第一站北上路線
+    fillRect(15, 7, 15, 12, T.PATH); // 承接第一站單格北上路線
     fillRect(13, 10, 15, 10, T.PATH); // 往西探訪村邊千年古樹
     grid[10][12] = T.TREE; // 村邊千年古樹
-    fillRect(8, 7, 16, 7, T.PATH);
+    fillRect(8, 7, 15, 7, T.PATH);
     fillRect(8, 5, 9, 7, T.PATH);
-    fillRect(8, 5, 20, 5, T.PATH); // 青山山腰大道直達青山木橋 (21,5)
-    fillRect(17, 5, 20, 6, T.PATH);
+    fillRect(8, 5, 20, 5, T.PATH); // 青山山腰大道直達單格橋口 (20,5) -> 青山木橋 (21,5)
+    grid[4][20] = T.MOUNTAIN; // 封死橋口北側，確保 (20,5) 為唯一單格橋頭
+    grid[6][20] = T.MOUNTAIN; // 封死橋口南側
     grid[4][7] = T.MOUNTAIN;
     grid[4][8] = T.MOUNTAIN;
     grid[4][9] = T.STELE; // 城郭石碑
@@ -662,7 +664,7 @@
     grid[12][39] = T.WATER;
     grid[12][40] = T.TREE;
 
-    // 第三站（東南 x=22..40, y=13..24）：過橋南下 ➔ 開軒木屋 ➔ 場圃與桑麻田 ➔ 東側北上花橋
+    // 第三站（東南 x=22..40, y=13..24）：過橋南下 ➔ 開軒木屋 ➔ 場圃與桑麻田 ➔ 單格缺口 (35,17) ➔ 單格花橋口 (38,13)
     fillRect(22, 5, 23, 17, T.PATH); // 青山木橋東端強制南下走廊
     fillRect(22, 17, 38, 17, T.PATH); // 農莊橫貫大道
     // 農莊開軒木屋（開軒面朝南方場圃）
@@ -670,12 +672,18 @@
     fillRect(26, 16, 31, 16, T.WALL);
     grid[16][27] = T.WINDOW; // 開軒木窗
     grid[16][29] = T.DOOR;
-    // 場圃與桑麻田（木屋南側）
+    // 場圃與桑麻田（木屋南側，止於 x=34）
     fillRect(25, 19, 29, 22, T.THRESHING); // 曬穀場圃
-    fillRect(31, 19, 36, 22, T.FIELD);     // 桑麻田
+    fillRect(31, 19, 34, 22, T.FIELD);     // 桑麻田
     fillRect(30, 17, 30, 22, T.PATH);
-    fillRect(31, 18, 36, 18, T.PATH);
-    fillRect(37, 13, 38, 17, T.PATH); // 第三站最東側北上通往重陽花橋 (38,12)
+    fillRect(31, 18, 34, 18, T.PATH);
+    // 第三站中段南北向樹林屏障（x=35, y=13..24 全封，僅留單格缺口 (35,17) 給 farm_spirit 把守）
+    fillRect(35, 13, 35, 24, T.TREE);
+    grid[17][35] = T.PATH;
+    // 通往重陽花橋之單格北轉通道（x=38, y=13..16，由 twin_golem 把守 (38,13)）
+    fillRect(37, 13, 37, 16, T.MOUNTAIN);
+    fillRect(39, 13, 39, 16, T.TREE);
+    fillRect(38, 13, 38, 17, T.PATH);
 
     // 6. 第四站（東北 x=25..40, y=1..11）：重陽菊花田與故人莊（最後一站）
     fillRect(26, 4, 38, 10, T.FLOWER); // 金黃菊花叢
@@ -683,12 +691,16 @@
     fillRect(29, 7, 38, 7, T.PATH);    // 菊花大道往西走向故人莊
     fillRect(35, 8, 38, 9, T.PATH);
     grid[9][35] = T.STELE; // 重陽日曆木牌
-    // 故人莊主宅正門
+    // 故人莊主宅正門與前庭院樹林單格通道（僅 (29,6) -> (29,5) -> (29,4)，由 boss_chrysanthemum 把守 (29,6)）
     fillRect(27, 2, 31, 2, T.ROOF);
     fillRect(27, 3, 31, 3, T.WALL);
     grid[3][29] = T.DOOR;
     grid[3][28] = T.WINDOW;
     grid[3][30] = T.WINDOW;
+    fillRect(27, 4, 27, 6, T.TREE);
+    fillRect(31, 4, 31, 6, T.TREE);
+    fillRect(28, 5, 28, 6, T.TREE);
+    fillRect(30, 5, 30, 6, T.TREE);
     fillRect(29, 4, 29, 7, T.PATH);
 
     state.map = grid;
@@ -779,12 +791,12 @@
       }
     ];
 
-    // 5 隻地圖巡邏／守門怪物（依 1 ➔ 2 ➔ 3 ➔ 4 順序配置）
+    // 5 隻守關怪物（全數嚴格堵在前往下一關的唯一單格出口，不打敗絕無法前進）
     state.mapMonsters = [
-      { monsterId: 'slime', x: 17, y: 16 },
-      { monsterId: 'bat', x: 19, y: 6 },
-      { monsterId: 'farm_spirit', x: 35, y: 20 },
-      { monsterId: 'twin_golem', x: 37, y: 15 },
+      { monsterId: 'slime', x: 15, y: 13 },
+      { monsterId: 'bat', x: 20, y: 5 },
+      { monsterId: 'farm_spirit', x: 35, y: 17 },
+      { monsterId: 'twin_golem', x: 38, y: 13 },
       { monsterId: 'boss_chrysanthemum', x: 29, y: 6 }
     ];
   }
@@ -1333,26 +1345,54 @@
   }
 
   /* ---------- SFC DQ 回合制戰鬥系統 ---------- */
+  function blurActiveControl() {
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  }
+
+  function pickNextBattleQuestion(monster, lastQId) {
+    const allQs = (monster && Array.isArray(monster.questions)) ? monster.questions : [];
+    if (allQs.length === 0) return null;
+
+    let pool = allQs.filter(function (q) {
+      return !state.askedQIds[q.id] && q.id !== lastQId;
+    });
+
+    if (pool.length === 0) {
+      allQs.forEach(function (q) {
+        delete state.askedQIds[q.id];
+      });
+      const unanswered = allQs.filter(function (q) {
+        return !state.answeredQIds[q.id] && q.id !== lastQId;
+      });
+      if (unanswered.length > 0) {
+        pool = unanswered;
+      } else {
+        const notLast = allQs.filter(function (q) { return q.id !== lastQId; });
+        pool = notLast.length > 0 ? notLast : allQs;
+      }
+    }
+    return pool[0];
+  }
+
   function startBattle(monsterId) {
     const monster = (state.data.monsters || []).find(function (m) { return m.id === monsterId; });
     if (!monster) return;
 
+    blurActiveControl();
     AudioEngine.playEncounter();
     AudioEngine.setBgmMode('battle');
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
     state.heldDir = null;
     state.moving = null;
 
-    // 挑出尚未答對的題目優先出題
-    const qQueue = (monster.questions || []).filter(function (q) { return !state.answeredQIds[q.id]; });
-    const activeQueue = qQueue.length > 0 ? qQueue : (monster.questions || []).slice();
-
     state.battle = {
       monster: monster,
       mHp: Number(monster.hp || 2),
       mMaxHp: Number(monster.hp || 2),
-      qQueue: activeQueue,
-      qCursor: 0,
+      currentQuestion: pickNextBattleQuestion(monster, null),
+      lastQId: null,
       phase: 'menu', // 'menu' | 'quiz' | 'items' | 'feedback' | 'victory' | 'defeat'
       logText: monster.introLine,
       eliminatedOpts: [],
@@ -1366,11 +1406,11 @@
 
   function getCurrentBattleQuestion() {
     if (!state.battle) return null;
-    const b = state.battle;
-    return b.qQueue[b.qCursor % b.qQueue.length];
+    return state.battle.currentQuestion || null;
   }
 
   function renderBattleOverlay() {
+    blurActiveControl();
     const overlay = document.getElementById('battleOverlay');
     if (!overlay) return;
     if (!state.battle) {
@@ -1511,8 +1551,12 @@
 
   function handleBattleAnswer(chosenId) {
     if (!state.battle || state.battle.phase !== 'quiz') return;
+    blurActiveControl();
     const b = state.battle;
     const q = getCurrentBattleQuestion();
+    if (!q) return;
+    state.askedQIds[q.id] = true;
+    b.lastQId = q.id;
     const isCorrect = chosenId === q.answer;
 
     if (isCorrect) {
@@ -1541,12 +1585,14 @@
       b.phase = state.hp <= 0 ? 'defeat' : 'feedback';
     }
 
+    saveAndSyncPlayer();
     updateHud();
     renderBattleOverlay();
   }
 
   function handleBattleContinue() {
     if (!state.battle) return;
+    blurActiveControl();
     const b = state.battle;
     b.hitAnim = false;
     b.eliminatedOpts = [];
@@ -1569,7 +1615,7 @@
       return;
     }
 
-    b.qCursor += 1;
+    b.currentQuestion = pickNextBattleQuestion(b.monster, b.lastQId);
     b.phase = 'quiz';
     b.logText = '輪到孟浩然行動！準備下一次詠詩攻擊！';
     renderBattleOverlay();
@@ -2012,6 +2058,7 @@
         cluesFound: state.cluesFound,
         monstersDefeated: state.monstersDefeated,
         answeredQIds: state.answeredQIds,
+        askedQIds: state.askedQIds,
         status: state.status,
         elapsedSec: state.elapsedSec,
         clearedAt: state.clearedAt,
@@ -2059,6 +2106,7 @@
       state.cluesFound = {};
       state.monstersDefeated = {};
       state.answeredQIds = {};
+      state.askedQIds = {};
       state.status = 'exploring';
       state.startedAt = Date.now();
       state.elapsedSec = 0;
@@ -2714,6 +2762,7 @@
         state.cluesFound = saved.cluesFound || {};
         state.monstersDefeated = saved.monstersDefeated || {};
         state.answeredQIds = saved.answeredQIds || {};
+        state.askedQIds = saved.askedQIds || {};
         state.status = saved.status || 'exploring';
         state.elapsedSec = Number(saved.elapsedSec || 0);
         state.clearedAt = saved.clearedAt || null;
