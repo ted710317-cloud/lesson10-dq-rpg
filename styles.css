@@ -871,25 +871,85 @@ select {
   height: calc(100% - 12px);
 }
 
-/* 標題與組別輸入覆蓋層 */
+/* 標題與組別輸入覆蓋層（DQ I & II HD-2D 封面首頁） */
 .title-overlay {
   position: relative;
   z-index: 15;
   flex: 1 0 auto;
   min-height: 100%;
   border-radius: 6px;
-  background: rgba(11, 14, 20, 0.88);
+  background: radial-gradient(circle at 50% 25%, rgba(28, 46, 62, 0.92), rgba(11, 14, 20, 0.95));
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 8px;
 }
 
 .title-card {
   width: 100%;
-  max-width: 540px;
+  max-width: 600px;
   padding: 16px 18px;
+}
+
+.cover-title-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cover-hero-banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 680 / 230;
+  max-height: 225px;
+  overflow: hidden;
+  border-bottom: 2.5px solid var(--dq-gold);
+  background: #DCE6EE;
+  flex-shrink: 0;
+}
+
+.cover-hero-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover-top-badges {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.cover-top-badges .zone-pill {
+  background: rgba(11, 14, 20, 0.78);
+  font-size: 0.74rem;
+}
+
+.cover-lobby-body {
+  padding: 10px 14px 12px;
+}
+
+.cover-subtitle {
+  margin: 0;
+  color: rgba(248, 246, 238, 0.9);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.lobby-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+  color: var(--dq-gold-bright);
 }
 
 .title-hero-heading {
@@ -903,8 +963,8 @@ select {
 .lobby-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .lobby-row {
@@ -1564,14 +1624,17 @@ select {
   }
 
   .stat-card {
+    min-width: 0;
     min-height: 30px;
-    padding: 3px 6px;
+    padding: 3px 5px;
     gap: 2px;
+    overflow: hidden;
   }
 
   .stat-label,
   .stat-value {
-    font-size: 0.72rem;
+    font-size: 0.66rem;
+    letter-spacing: -0.02em;
   }
 
   .stat-bar-track {
@@ -1616,6 +1679,33 @@ select {
     padding: 10px 12px;
     max-height: 100%;
     overflow-y: auto;
+  }
+
+  .cover-title-card {
+    padding: 0;
+  }
+
+  .cover-hero-banner {
+    aspect-ratio: 680 / 235;
+    max-height: 150px;
+  }
+
+  .cover-top-badges .zone-pill {
+    font-size: 0.64rem;
+    padding: 1px 6px;
+  }
+
+  .cover-lobby-body {
+    padding: 8px 10px 10px;
+  }
+
+  .cover-subtitle {
+    font-size: 0.8rem;
+  }
+
+  .lobby-label {
+    font-size: 0.74rem;
+    margin-bottom: 2px;
   }
 
   .title-hero-heading {

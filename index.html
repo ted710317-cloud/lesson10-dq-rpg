@@ -101,46 +101,190 @@
           <div class="game-viewport">
             <canvas id="gameCanvas" class="rpg-canvas" width="640" height="400" aria-label="過故人莊 RPG 像素探索地圖"></canvas>
 
-            <!-- 開局 DQ 經典標題畫面覆蓋層 -->
+            <!-- 開局 DQ I & II HD-2D 風格封面首頁覆蓋層 -->
             <div class="title-overlay" id="titleOverlay">
-              <div class="title-card dq-window">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                  <span class="seal-stamp">雙模式掌機版</span>
-                  <span class="zone-pill">⏱ 目標約 20 分鐘</span>
+              <div class="title-card dq-window cover-title-card">
+                <!-- 主視覺封面畫布（參考 DQ I & II HD-2D Remake 雙翼立體主標＋「朕製」印章） -->
+                <div class="cover-hero-banner" aria-label="田園詩勇者傳 I & II 遊戲封面主視覺，朕製">
+                  <svg class="cover-hero-svg" viewBox="0 0 680 250" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="coverLogoTitle">
+                    <title id="coverLogoTitle">田園詩勇者傳 I &amp; II｜朕製</title>
+                    <defs>
+                      <!-- HD-2D 水彩天空與山嵐底色（左濃鬱戰旅暮光 ➔ 右透亮銀青水墨天空） -->
+                      <linearGradient id="coverSkyGrad" x1="0%" y1="15%" x2="100%" y2="85%">
+                        <stop offset="0%" stop-color="#1A3242"/>
+                        <stop offset="28%" stop-color="#356869"/>
+                        <stop offset="56%" stop-color="#C8DAE6"/>
+                        <stop offset="82%" stop-color="#E6EEF4"/>
+                        <stop offset="100%" stop-color="#F2F6FA"/>
+                      </linearGradient>
+                      <!-- 左下重陽秋菊暖光 -->
+                      <radialGradient id="autumnGlow" cx="16%" cy="92%" r="38%">
+                        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.72"/>
+                        <stop offset="50%" stop-color="#C94A38" stop-opacity="0.34"/>
+                        <stop offset="100%" stop-color="#C94A38" stop-opacity="0"/>
+                      </radialGradient>
+                      <!-- 左翼粉紅火鳥漸層（第一大關・孟浩然） -->
+                      <linearGradient id="leftWingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#FF6B93"/>
+                        <stop offset="55%" stop-color="#F42E66"/>
+                        <stop offset="100%" stop-color="#B91C3C"/>
+                      </linearGradient>
+                      <!-- 右翼青碧神鳥漸層（第二大關・杜甫） -->
+                      <linearGradient id="rightWingGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#60E8FA"/>
+                        <stop offset="55%" stop-color="#0EA5C6"/>
+                        <stop offset="100%" stop-color="#1E6B7B"/>
+                      </linearGradient>
+                      <!-- 主標題赤紅漸層 -->
+                      <linearGradient id="dqTitleRed" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#FF3B2F"/>
+                        <stop offset="55%" stop-color="#DE1A14"/>
+                        <stop offset="100%" stop-color="#A80E0B"/>
+                      </linearGradient>
+                      <!-- 羅馬數字 I & II 金屬銀漸層 -->
+                      <linearGradient id="romanSilver" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#FFFFFF"/>
+                        <stop offset="55%" stop-color="#CBD5E1"/>
+                        <stop offset="100%" stop-color="#64748B"/>
+                      </linearGradient>
+                      <radialGradient id="mistHalo" cx="58%" cy="48%" r="42%">
+                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+                        <stop offset="65%" stop-color="#F1F5F9" stop-opacity="0.32"/>
+                        <stop offset="100%" stop-color="#F1F5F9" stop-opacity="0"/>
+                      </radialGradient>
+                      <filter id="softGlow" x="-15%" y="-15%" width="130%" height="130%">
+                        <feGaussianBlur stdDeviation="4" result="blur"/>
+                        <feMerge>
+                          <feMergeNode in="blur"/>
+                          <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    <!-- 背景：遠山、襄陽古城輪廓、清江水波與秋菊暖暈 -->
+                    <rect width="680" height="250" fill="url(#coverSkyGrad)"/>
+                    <rect width="680" height="250" fill="url(#mistHalo)"/>
+                    <path d="M0,185 Q95,120 190,152 T380,145 T580,175 L680,165 L680,250 L0,250 Z" fill="#285252" opacity="0.32"/>
+                    <path d="M0,200 Q110,148 220,178 T440,182 L440,250 L0,250 Z" fill="#1C3F3D" opacity="0.58"/>
+                    <!-- 左側襄陽城樓剪影 -->
+                    <g fill="#162832" opacity="0.72">
+                      <rect x="26" y="138" width="64" height="52"/>
+                      <polygon points="18,138 58,116 98,138"/>
+                      <rect x="34" y="128" width="10" height="10"/>
+                      <rect x="72" y="128" width="10" height="10"/>
+                      <path d="M90,158 L145,158 L145,190 L90,190 Z"/>
+                    </g>
+                    <!-- 右下方浣花溪草堂與清江彎流 -->
+                    <path d="M120,235 Q250,198 370,222 T680,210 L680,250 L120,250 Z" fill="#1E8C99" opacity="0.34"/>
+                    <path d="M150,238 Q260,212 380,228 T660,216" fill="none" stroke="#9CE8F2" stroke-width="2" opacity="0.55"/>
+                    <g transform="translate(152,180)" opacity="0.65">
+                      <polygon points="0,12 22,0 44,12" fill="#7C5A32"/>
+                      <rect x="6" y="12" width="32" height="16" fill="#D8C39E"/>
+                    </g>
+                    <!-- 暖色重陽秋菊光暈與石崖雙詩人剪影 -->
+                    <rect width="680" height="250" fill="url(#autumnGlow)"/>
+                    <path d="M0,212 L88,196 L142,226 L185,250 L0,250 Z" fill="#141C24"/>
+                    <!-- 孟浩然 & 杜甫遠眺剪影 -->
+                    <g fill="#0F172A">
+                      <!-- 孟浩然 -->
+                      <circle cx="52" cy="176" r="7"/>
+                      <rect x="46" y="166" width="12" height="6" rx="2"/>
+                      <path d="M43,184 Q52,182 61,184 L65,212 L39,212 Z" fill="#1F4F44"/>
+                      <!-- 杜甫（高冠持竹杖） -->
+                      <circle cx="88" cy="170" r="6.5"/>
+                      <path d="M82,162 L94,162 L92,155 L84,155 Z"/>
+                      <path d="M80,178 Q88,176 96,178 L100,212 L76,212 Z" fill="#233B54"/>
+                      <line x1="103" y1="162" x2="101" y2="212" stroke="#926C3E" stroke-width="2.2"/>
+                    </g>
+                    <!-- 飄舞紅葉與金色花瓣點綴 -->
+                    <g fill="#F59E0B" opacity="0.8">
+                      <circle cx="28" cy="225" r="3"/>
+                      <circle cx="118" cy="216" r="2.5"/>
+                      <circle cx="152" cy="234" r="3.2" fill="#EF4444"/>
+                      <circle cx="198" cy="202" r="2" fill="#FDE047"/>
+                    </g>
+
+                    <!-- 中央對稱雙色神鳥飛翼徽章（不遮擋上方膠囊、羽翼舒展層次分明） -->
+                    <g transform="translate(390,118)" filter="url(#softGlow)">
+                      <!-- 左粉紅翼（第一大關・6 片層次羽翼） -->
+                      <path d="M-10,-8 C-34,-28 -74,-62 -118,-84 C-98,-56 -72,-38 -42,-24 C-82,-38 -116,-54 -140,-68 C-110,-42 -78,-26 -42,-16 C-84,-22 -118,-30 -144,-38 C-110,-16 -74,-8 -38,-4 C-78,-4 -110,-6 -130,-10 C-98,4 -56,6 -10,4 Z" fill="url(#leftWingGrad)" opacity="0.94"/>
+                      <!-- 右青碧翼（第二大關・6 片層次羽翼） -->
+                      <path d="M10,-8 C34,-28 74,-62 118,-84 C98,-56 72,-38 42,-24 C82,-38 116,-54 140,-68 C110,-42 78,-26 42,-16 C84,-22 118,-30 144,-38 C110,-16 74,-8 38,-4 C78,-4 110,-6 130,-10 C98,4 56,6 10,4 Z" fill="url(#rightWingGrad)" opacity="0.94"/>
+                      <!-- 中央神鳥脊冠與尾羽剪影 -->
+                      <path d="M0,-66 C7,-48 9,-28 5,-8 L13,56 L0,72 L-13,56 L-5,-8 C-9,-28 -7,-48 0,-66 Z" fill="url(#leftWingGrad)" opacity="0.32"/>
+                      <path d="M0,-64 C-5,-48 -11,-43 -15,-40 C-7,-41 -3,-32 -2,-16 L0,24 L2,-16 C3,-32 7,-41 15,-40 C11,-43 5,-48 0,-64 Z" fill="#FFFFFF" opacity="0.9"/>
+                    </g>
+
+                    <!-- 3D 石塊厚邊立體主標題「田園詩勇者傳」 -->
+                    <g transform="translate(390,130) rotate(-2)">
+                      <text x="6" y="7" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="52" letter-spacing="4" fill="#5C2D0C" stroke="#5C2D0C" stroke-width="8" stroke-linejoin="round">田園詩勇者傳</text>
+                      <text x="4.5" y="5.5" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="52" letter-spacing="4" fill="#9A5B1C" stroke="#9A5B1C" stroke-width="7" stroke-linejoin="round">田園詩勇者傳</text>
+                      <text x="3" y="3.5" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="52" letter-spacing="4" fill="#D49542" stroke="#D49542" stroke-width="6" stroke-linejoin="round">田園詩勇者傳</text>
+                      <text x="1.5" y="1.8" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="52" letter-spacing="4" fill="#F6D58E" stroke="#F6D58E" stroke-width="5" stroke-linejoin="round">田園詩勇者傳</text>
+                      <text x="0" y="0" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="52" letter-spacing="4" fill="url(#dqTitleRed)" stroke="#FFFFFF" stroke-width="4" paint-order="stroke" stroke-linejoin="round">田園詩勇者傳</text>
+                    </g>
+
+                    <!-- 副標題列：PASTORAL POETRY   I & II   HD-2D 雙詩篇 -->
+                    <g transform="translate(390,182)">
+                      <text x="-72" y="0" text-anchor="end" font-family="'Noto Sans TC', sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.4" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.6" paint-order="stroke">PASTORAL POETRY</text>
+                      <text x="-38" y="6" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="40" fill="url(#romanSilver)" stroke="#E11D48" stroke-width="3.6" paint-order="stroke">I</text>
+                      <text x="-8" y="4" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="23" fill="#B45309" stroke="#FFFFFF" stroke-width="2.6" paint-order="stroke">&amp;</text>
+                      <text x="26" y="6" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="40" fill="url(#romanSilver)" stroke="#0284C7" stroke-width="3.6" paint-order="stroke">II</text>
+                      <text x="68" y="0" text-anchor="start" font-family="'Noto Sans TC', sans-serif" font-weight="800" font-size="11.5" letter-spacing="1.2" fill="#1E293B" stroke="#FFFFFF" stroke-width="2.6" paint-order="stroke">HD-2D 雙詩篇</text>
+                    </g>
+
+                    <!-- 硃砂紅方章「朕製」（封面首頁專屬落款印章） -->
+                    <g transform="translate(616,190) rotate(-4)">
+                      <rect x="0" y="0" width="46" height="46" rx="6" fill="#C9241B" stroke="#FAF6EE" stroke-width="2.2"/>
+                      <rect x="3.5" y="3.5" width="39" height="39" rx="3.5" fill="none" stroke="rgba(250,246,238,0.65)" stroke-width="1"/>
+                      <text x="23" y="21" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="16" fill="#FAF6EE">朕</text>
+                      <text x="23" y="39" text-anchor="middle" font-family="'Noto Serif TC', serif" font-weight="900" font-size="16" fill="#FAF6EE">製</text>
+                    </g>
+                  </svg>
+
+                  <!-- 頂部簡潔標籤膠囊 -->
+                  <div class="cover-top-badges">
+                    <span class="seal-stamp">雙模式掌機版</span>
+                    <span class="zone-pill">⏱ 雙詩連闖（過故人莊 ➔ 江村）</span>
+                  </div>
                 </div>
-                <h1 class="title-hero-heading">⚔️ 田園詩勇者傳</h1>
-                <p style="margin:0;color:rgba(248,246,238,0.88);font-size:0.94rem;">
-                  化身唐代詩人<strong>孟浩然</strong>＆<strong>杜甫</strong>！依序挑戰<strong>第一大關《過故人莊》➔ 第二大關《江村》</strong>，探索詩意碎片（<span class="ancient-ruby">斜 <span class="zhuyin-tag">ㄒㄧㄚˊ</span></span>、<span class="ancient-ruby">供 <span class="zhuyin-tag">ㄍㄨㄥ</span></span>）並詠詩破關！
-                </p>
 
-                <form class="lobby-form" id="lobbyForm">
-                  <div class="lobby-row">
-                    <div>
-                      <label for="playerSeatInput" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">座號或組別</label>
-                      <input id="playerSeatInput" class="dq-input" type="text" maxlength="12" placeholder="例：05 號 或 第 1 組" value="第 1 組">
+                <!-- 封面下方精簡冒險報到區 -->
+                <div class="cover-lobby-body">
+                  <h1 class="title-hero-heading sr-only">⚔️ 田園詩勇者傳</h1>
+                  <p class="cover-subtitle">
+                    化身<strong>孟浩然</strong>＆<strong>杜甫</strong>！探索詩意碎片（<span class="ancient-ruby">斜 <span class="zhuyin-tag">ㄒㄧㄚˊ</span></span>、<span class="ancient-ruby">供 <span class="zhuyin-tag">ㄍㄨㄥ</span></span>）並詠詩破關！
+                  </p>
+
+                  <form class="lobby-form" id="lobbyForm">
+                    <div class="lobby-row">
+                      <div>
+                        <label for="playerSeatInput" class="lobby-label">座號或組別</label>
+                        <input id="playerSeatInput" class="dq-input" type="text" maxlength="12" placeholder="例：05 號 或 第 1 組" value="第 1 組">
+                      </div>
+                      <div>
+                        <label for="playerNameInput" class="lobby-label">勇者姓名／暱稱</label>
+                        <input id="playerNameInput" class="dq-input" type="text" maxlength="16" placeholder="例：王小明（選填）">
+                      </div>
                     </div>
                     <div>
-                      <label for="playerNameInput" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">勇者姓名／暱稱</label>
-                      <input id="playerNameInput" class="dq-input" type="text" maxlength="16" placeholder="例：王小明（選填）">
+                      <label for="roomCodeInput" class="lobby-label">🏫 教室代碼（預設 607，同步教師速度榜）</label>
+                      <input id="roomCodeInput" class="dq-input" type="text" maxlength="20" value="607" placeholder="607">
                     </div>
-                  </div>
-                  <div>
-                    <label for="roomCodeInput" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:4px;color:var(--dq-gold-bright);">🏫 教室代碼（預設 607，同步教師速度榜）</label>
-                    <input id="roomCodeInput" class="dq-input" type="text" maxlength="20" value="607" placeholder="607">
-                  </div>
 
-                  <button type="submit" class="dq-btn dq-btn-primary" id="startAdventureBtn">
-                    <span class="dq-cursor" aria-hidden="true">▶</span>開始《田園詩勇者傳》大冒險
-                  </button>
-                  <div class="lobby-secondary-actions">
-                    <button type="button" class="dq-btn dq-btn-gold" id="openTeacherFromTitleBtn">
-                      👩‍🏫 教師速度榜
+                    <button type="submit" class="dq-btn dq-btn-primary" id="startAdventureBtn">
+                      <span class="dq-cursor" aria-hidden="true">▶</span>開始《田園詩勇者傳》大冒險
                     </button>
-                    <button type="button" class="dq-btn dq-btn-danger" id="resetLocalSaveBtn" title="清除本機遊戲紀錄與進度，從頭重新挑戰">
-                      🔄 清除紀錄重玩
-                    </button>
-                  </div>
-                </form>
+                    <div class="lobby-secondary-actions">
+                      <button type="button" class="dq-btn dq-btn-gold" id="openTeacherFromTitleBtn">
+                        👩‍🏫 教師速度榜
+                      </button>
+                      <button type="button" class="dq-btn dq-btn-danger" id="resetLocalSaveBtn" title="清除本機遊戲紀錄與進度，從頭重新挑戰">
+                        🔄 清除紀錄重玩
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             </div>
 
