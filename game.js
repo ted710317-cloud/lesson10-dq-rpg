@@ -2192,6 +2192,50 @@
   }
 
   /* ---------- 主遊戲迴圈與計時器 ---------- */
+  function resetPersonalAdventureAndRestart(seatOrGroup, playerName, roomCode) {
+    try {
+      localStorage.removeItem(LOCAL_SAVE_KEY);
+    } catch (_err) {}
+
+    state.px = 6;
+    state.py = 19;
+    state.dir = 'down';
+    state.stepFrame = 0;
+    state.moving = null;
+    state.heldDir = null;
+    state.grassSteps = 0;
+    state.hp = 100;
+    state.maxHp = 100;
+    state.mp = 30;
+    state.maxMp = 30;
+    state.items = { jishu_riceball: 2, bamboo_pouch: 2 };
+    state.cluesFound = {};
+    state.monstersDefeated = {};
+    state.answeredQIds = {};
+    state.askedQIds = {};
+    state.wrongCount = 0;
+    state.status = 'exploring';
+    state.startedAt = Date.now();
+    state.elapsedSec = 0;
+    state.clearedAt = null;
+    state.lastSyncSec = 0;
+    state.dialog = null;
+    state.battle = null;
+    state.modalType = null;
+
+    const startBtn = document.getElementById('startAdventureBtn');
+    if (startBtn) {
+      startBtn.innerHTML = '<span class="dq-cursor" aria-hidden="true">▶</span>開始《過故人莊》大冒險';
+    }
+    const timerEl = document.getElementById('timerPill');
+    if (timerEl) timerEl.textContent = '⏱ 00:00';
+
+    renderBattleOverlay();
+    closeModal();
+    startAdventure(seatOrGroup, playerName, roomCode);
+    showToast('🔄 已清除舊紀錄！從襄陽城中央廣場重新計時挑戰！');
+  }
+
   function startAdventure(seatOrGroup, playerName, roomCode) {
     state.seatOrGroup = String(seatOrGroup || '').trim() || '第 1 組';
     state.playerName = String(playerName || '').trim();
@@ -2575,6 +2619,17 @@
         openModal('notebook');
         return;
       }
+      if (target.id === 'resetLocalSaveBtn') {
+        const seatEl = document.getElementById('playerSeatInput');
+        const nameEl = document.getElementById('playerNameInput');
+        const roomEl = document.getElementById('roomCodeInput');
+        resetPersonalAdventureAndRestart(
+          seatEl ? seatEl.value : state.seatOrGroup,
+          nameEl ? nameEl.value : state.playerName,
+          roomEl ? roomEl.value : state.roomCode
+        );
+        return;
+      }
       if (target.id === 'openTeacherBtn' || target.id === 'openTeacherFromTitleBtn' || target.id === 'openTeacherBtnFromVictory' || target.id === 'backToTeacherFromQrBtn') {
         const roomInp = document.getElementById('roomCodeInput');
         if (roomInp && !state.started) {
@@ -2743,7 +2798,13 @@
       if (seatInput && saved.seatOrGroup) seatInput.value = saved.seatOrGroup;
       if (nameInput && saved.playerName) nameInput.value = saved.playerName;
 
-      if (saved.roomCode === initialRoom && saved.elapsedSec > 0) {
+      const hasSavedProgress = saved.roomCode === initialRoom && (
+        Number(saved.elapsedSec || 0) > 0 ||
+        Object.keys(saved.cluesFound || {}).length > 0 ||
+        Object.keys(saved.monstersDefeated || {}).length > 0 ||
+        saved.status === 'cleared'
+      );
+      if (hasSavedProgress) {
         state.seatOrGroup = saved.seatOrGroup || '第 1 組';
         state.playerName = saved.playerName || '';
         const savedPx = Number.isInteger(saved.px) ? saved.px : 6;
@@ -2767,6 +2828,12 @@
         state.elapsedSec = Number(saved.elapsedSec || 0);
         state.clearedAt = saved.clearedAt || null;
         state.localResetVersion = Number(saved.localResetVersion || 0);
+
+        const startBtn = document.getElementById('startAdventureBtn');
+        const clueCnt = Object.keys(state.cluesFound).filter(function (k) { return !!state.cluesFound[k]; }).length;
+        if (startBtn) {
+          startBtn.innerHTML = '<span class="dq-cursor" aria-hidden="true">▶</span>繼續冒險（' + clueCnt + '/8 碎片 · ' + formatTime(state.elapsedSec) + '）';
+        }
       }
     }
 
