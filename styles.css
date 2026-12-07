@@ -1826,6 +1826,53 @@ select {
   }
 }
 
+/* ==========================================================================
+   9. 第二大關「長夏浣花溪」主題（body.theme-chapter-2）
+   ========================================================================== */
+body,
+.joycon-left,
+.joycon-right {
+  transition: background 0.45s ease, border-color 0.35s ease;
+}
+
+body.theme-chapter-2 {
+  --dq-gold: #48C2B8;
+  --dq-gold-bright: #7FE6DC;
+  background-color: #0E1D24;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% 10%, rgba(71, 166, 104, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 75% 45% at 88% 12%, rgba(33, 150, 163, 0.28) 0%, transparent 60%),
+    linear-gradient(180deg, #0C1A21 0%, #132A33 55%, #0A151B 100%);
+}
+
+body.theme-chapter-2 .joycon-left {
+  background: linear-gradient(180deg, #47A668 0%, #2E7D5B 55%, #1E5A42 100%);
+}
+
+body.theme-chapter-2 .joycon-right {
+  background: linear-gradient(180deg, #2196A3 0%, #156F7D 55%, #0F4E59 100%);
+}
+
+body.theme-chapter-2 .battle-overlay {
+  background:
+    radial-gradient(ellipse 75% 50% at 50% 35%, rgba(33, 150, 163, 0.38) 0%, rgba(11, 14, 20, 0.96) 75%);
+}
+
+body.theme-chapter-2 .seal-stamp {
+  background: #156F7D;
+  border-color: #48C2B8;
+}
+
+@media (orientation: portrait) and (max-width: 719px) {
+  body.theme-chapter-2 .joycon-left {
+    background: linear-gradient(180deg, #21382D 0%, #16261F 100%);
+  }
+
+  body.theme-chapter-2 .joycon-right {
+    background: linear-gradient(180deg, #1B333A 0%, #122329 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

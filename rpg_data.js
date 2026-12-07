@@ -802,13 +802,450 @@
     }
   };
 
+  // ===========================================================================
+  // 第二大關：杜甫《江村》（國語習作補充關，約 5～8 分鐘）
+  // 結構完全相容 DQ_POEM_RPG_DATA，供引擎無縫切換主角與地圖！
+  // ===========================================================================
+  var DQ_POEM_CHAPTER2_DATA = {
+    meta: {
+      gameId: 'hanlin-6a-l10-jiangcun-ch2',
+      chapter: 2,
+      title: '第二大關：《江村》浣花溪篇',
+      subtitle: '國語習作補充關・七言律詩探索大挑戰（約 5～8 分鐘）',
+      lessonTitle: '翰林六上國語習作・杜甫《江村》',
+      heroName: '杜甫',
+      heroTitle: '唐代社會寫實詩聖',
+      estimatedMinutes: 7,
+      recommendedDuration: '約 5～8 分鐘',
+      recommendedRoomCode: '607',
+      startZone: '成都浣花溪草堂前院',
+      openingNarration: '歡迎來到第二大關《江村》！主角換成經歷戰亂、剛在成都浣花溪畔安頓下來的「杜甫」。請依序走訪清江渡口 ➔ 堂簷燕鷗 ➔ 妻兒庭院 ➔ 老友送米處，也可隨時打開「習作對照本」邊看註釋語譯邊破關！',
+      totalClues: 4,
+      totalMonsters: 3,
+      initialPlayerStats: {
+        level: 1,
+        hp: 100,
+        maxHp: 100,
+        mp: 30,
+        maxMp: 30,
+        startingItems: [
+          { id: 'jishu_riceball', count: 2 },
+          { id: 'bamboo_pouch', count: 2 }
+        ]
+      },
+      ancientReadings: [
+        {
+          word: '供',
+          zhuyin: 'ㄍㄨㄥ',
+          modernZhuyin: 'ㄍㄨㄥˋ（供奉他義）',
+          verseSnippet: '但有故人供（ㄍㄨㄥ）祿米',
+          note: '這裡指「供給、提供」，讀作一聲「ㄍㄨㄥ」，不讀四聲「ㄍㄨㄥˋ」。'
+        },
+        {
+          word: '一曲',
+          zhuyin: 'ㄧ ㄑㄩˇ',
+          verseSnippet: '清江一曲（ㄑㄩˇ）抱村流',
+          note: '一道彎曲的水流，形容清澈江水彎彎繞繞地流過村莊。'
+        },
+        {
+          word: '抱',
+          zhuyin: 'ㄅㄠˋ',
+          verseSnippet: '清江一曲抱（ㄅㄠˋ）村流',
+          note: '「擬人」修辭！寫江水像張開手臂溫柔懷抱著村莊，充滿安定感。'
+        },
+        {
+          word: '幽',
+          zhuyin: 'ㄧㄡ',
+          verseSnippet: '長夏江村事事幽（ㄧㄡ）',
+          note: '全詩「詩眼」！意指清幽、寧靜自在，點出草堂生活的安適心情。'
+        },
+        {
+          word: '稚子',
+          zhuyin: 'ㄓˋ ㄗˇ',
+          verseSnippet: '稚（ㄓˋ）子敲針作釣鉤',
+          note: '年幼的孩子（小兒子），天真專注地敲彎縫衣針做魚鉤。'
+        },
+        {
+          word: '微軀',
+          zhuyin: 'ㄨㄟˊ ㄑㄩ',
+          verseSnippet: '微軀（ㄑㄩ）此外更何求',
+          note: '杜甫謙稱自己微小的身軀。「更何求」是反問語氣，表示「還有什麼別的奢求呢？」。'
+        }
+      ],
+      // 習作註釋與全詩逐句語譯對照表（方便學生邊看邊作答）
+      worksheetNotes: {
+        title: '《江村》習作註釋與逐句語譯對照本',
+        authorInfo: '唐・杜甫（人稱「詩聖」，社會寫實詩派代表）。作於安史之亂漂泊後，暫居成都浣花溪草堂的安穩夏日。',
+        genreInfo: '七言律詩（8 句 × 7 字＝56 字）。首句「流」就押韻，第 1、2、4、6、8 句韻腳「流、幽、鷗、鉤、求」全押「ㄡ」韻；頷聯與頸聯嚴格對仗。',
+        lines: [
+          { couplet: '首聯', text: '清江一曲抱村流，', annotated: '清江一曲（ㄑㄩˇ）抱（ㄅㄠˋ）村流（ㄌㄧㄡˊ・韻腳），', translation: '清澈的江水彎彎曲曲地環抱著村莊流過，' },
+          { couplet: '首聯', text: '長夏江村事事幽。', annotated: '長夏江村事事幽（ㄧㄡ・詩眼／韻腳）。', translation: '漫長的夏日裡，江邊村莊樣樣事物都顯得清幽自在。' },
+          { couplet: '頷聯（對仗）', text: '自去自來堂上燕，', annotated: '自去自來堂上燕，', translation: '堂屋上的燕子自由自在地飛去又飛來，' },
+          { couplet: '頷聯（對仗）', text: '相親相近水中鷗。', annotated: '相親相近水中鷗（ㄡ・韻腳）。', translation: '水中的白鷗彼此相親相近、悠閒嬉戲。' },
+          { couplet: '頸聯（對仗）', text: '老妻畫紙為棋局，', annotated: '老妻畫紙為棋局，', translation: '老伴拿紙張畫格子當作棋盤，' },
+          { couplet: '頸聯（對仗）', text: '稚子敲針作釣鉤。', annotated: '稚（ㄓˋ）子敲針作釣鉤（ㄍㄡ・韻腳）。', translation: '小兒子拿針敲彎做成釣魚的魚鉤。' },
+          { couplet: '尾聯', text: '但有故人供祿米，', annotated: '但有故人供（ㄍㄨㄥ）祿米，', translation: '只要有老朋友定期供給糧食（俸米），' },
+          { couplet: '尾聯', text: '微軀此外更何求。', annotated: '微軀（ㄑㄩ）此外更何求（ㄑㄧㄡˊ・韻腳）。', translation: '我這微小的身軀除了這些，還有什麼別的奢求呢？' }
+        ],
+        annotations: [
+          { word: '一曲', reading: 'ㄧ ㄑㄩˇ', meaning: '一道彎曲的水流。' },
+          { word: '抱', reading: 'ㄅㄠˋ', meaning: '環抱、懷抱（擬人修辭）。' },
+          { word: '長夏', reading: 'ㄔㄤˊ ㄒㄧㄚˋ', meaning: '漫長炎熱的夏天（白晝長）。' },
+          { word: '幽', reading: 'ㄧㄡ', meaning: '清幽、寧靜自在（全詩詩眼）。' },
+          { word: '自去自來', reading: 'ㄗˋ ㄑㄩˋ ㄗˋ ㄌㄞˊ', meaning: '自由來去，不受驚擾。' },
+          { word: '相親相近', reading: 'ㄒㄧㄤ ㄑㄧㄣ ㄒㄧㄤ ㄐㄧㄣˋ', meaning: '互相親近依偎。' },
+          { word: '棋局', reading: 'ㄑㄧˊ ㄐㄩˊ', meaning: '棋盤。' },
+          { word: '稚子', reading: 'ㄓˋ ㄗˇ', meaning: '年幼的孩子。' },
+          { word: '但有', reading: 'ㄉㄢˋ ㄧㄡˇ', meaning: '只要有。' },
+          { word: '供祿米', reading: 'ㄍㄨㄥ ㄌㄨˋ ㄇㄧˇ', meaning: '供給官員俸米（指生活基本糧食）。' },
+          { word: '微軀', reading: 'ㄨㄟˊ ㄑㄩ', meaning: '謙稱自己微小的身軀。' },
+          { word: '更何求', reading: 'ㄍㄥˋ ㄏㄜˊ ㄑㄧㄡˊ', meaning: '還有什麼奢求（反問：別無所求）。' }
+        ]
+      }
+    },
+
+    clues: [
+      {
+        id: 'j_clue_1',
+        order: 1,
+        zone: '浣花溪渡口',
+        npcOrObjectName: '浣花溪渡口石碑',
+        title: '碎片 ①：江抱草堂・事事幽（首聯）',
+        verse: '清江一曲抱村流，長夏江村事事幽。',
+        verseWithPronunciation: '清江一曲（ㄑㄩˇ）抱（ㄅㄠˋ）村流（ㄌㄧㄡˊ），長夏江村事事幽（ㄧㄡ）。',
+        notebookNote: '• 七言律詩共 56 字（8 句 × 7 字），首句「流」就入韻（流、幽、鷗、鉤、求全押「ㄡ」韻）。\n• 「抱」是擬人修辭，寫清江溫柔環抱村莊；「幽」是全詩詩眼，寫戰亂後安居的清幽自在！',
+        dialogues: [
+          '石碑上刻著習作重點：「清江一曲（ㄑㄩˇ）抱（ㄅㄠˋ）村流——『抱』把江水寫得像張開手臂懷抱村莊，是擬人修辭！」',
+          '渡口微風吹來：「長夏江村事事幽（ㄧㄡ），『幽』字是全詩詩眼喔！這首七言律詩共 56 字，第 1 句『流』就先押『ㄡ』韻了。打敗『七律水波史萊姆』就能過橋！」'
+        ]
+      },
+      {
+        id: 'j_clue_2',
+        order: 2,
+        zone: '草堂屋簷與溪畔',
+        npcOrObjectName: '堂上燕與水中鷗',
+        title: '碎片 ②：燕鷗相親・對仗工整（頷聯）',
+        verse: '自去自來堂上燕，相親相近水中鷗。',
+        verseWithPronunciation: '自去自來堂上燕，相親相近水中鷗（ㄡ）。',
+        notebookNote: '• 頷聯必對仗：「自去自來」對「相親相近」（ABAC 疊字詞組）、「堂上燕」對「水中鷗」（地點＋動物）。\n• 燕子自由來去、鷗鳥相親相近，表現人與自然動物和諧共處的平靜！',
+        dialogues: [
+          '屋簷燕子與溪畔白鷗吱喳相迎：「我們『自去自來堂上燕』對上『相親相近水中鷗（ㄡ）』，連 ABAC 疊字都完全對仗呢！」',
+          '草堂筆記亮起：「這兩句寫出燕子不怕人、鷗鳥親近人的自由和諧畫面。快打敗『雙燕鷗影魔偶』，進草堂庭院看看家人吧！」'
+        ]
+      },
+      {
+        id: 'j_clue_3',
+        order: 3,
+        zone: '草堂庭院與江畔',
+        npcOrObjectName: '老妻與稚子',
+        title: '碎片 ③：畫紙棋局・敲針釣鉤（頸聯）',
+        verse: '老妻畫紙為棋局，稚子敲針作釣鉤。',
+        verseWithPronunciation: '老妻畫紙為棋局，稚（ㄓˋ）子敲針作釣鉤（ㄍㄡ）。',
+        notebookNote: '• 頸聯必對仗：「老妻」對「稚子（年幼孩子）」、「畫紙」對「敲針」、「為棋局」對「作釣鉤」。\n• 買不起高級象棋與釣竿，卻在清貧中自得其樂，充滿溫馨的天倫之樂！',
+        dialogues: [
+          '老妻微笑著在白紙上畫棋盤：「家裡雖然清貧買不起木頭棋盤，畫紙當棋局一樣能開心下棋呀！」',
+          '稚（ㄓˋ）子專心地把縫衣針敲彎：「爹爹看！我用針做釣鉤，等一下去清江釣魚！記得『老妻畫紙為棋局』對『稚子敲針作釣鉤』，往東去看看老朋友送來的米袋吧！」'
+        ]
+      },
+      {
+        id: 'j_clue_4',
+        order: 4,
+        zone: '江村老友送米處',
+        npcOrObjectName: '故人送來的祿米袋',
+        title: '碎片 ④：故人供米・別無所求（尾聯）',
+        verse: '但有故人供祿米，微軀此外更何求。',
+        verseWithPronunciation: '但有故人供（ㄍㄨㄥ）祿米，微軀（ㄑㄩ）此外更何求（ㄑㄧㄡˊ）。',
+        notebookNote: '• 「供（ㄍㄨㄥ）」＝供給；「但有」＝只要有；「微軀（ㄑㄩ）」＝謙稱自己。\n• 反問句「此外更何求」＝別無所求！對比孟浩然《過故人莊》是「去老友家作客」，杜甫《江村》則是「自家日常＋知足常樂」！',
+        dialogues: [
+          '米袋旁附著老友的字條：「杜甫兄，一點『供（ㄍㄨㄥ）』您家用的祿米送到囉！」',
+          '你摸著米袋深感欣慰：「只要有老友供（ㄍㄨㄥ）祿米，我這微軀（ㄑㄩ）還有什麼奢求呢？快打敗最後的『知足心魔 Boss』，完成習作雙詩挑戰吧！」'
+        ]
+      }
+    ],
+
+    monsters: [
+      {
+        id: 'jiang_slime',
+        order: 1,
+        name: '七律水波史萊姆',
+        hp: 2,
+        zone: '浣花溪渡口',
+        isBoss: false,
+        spriteKey: 'slime',
+        recommendedClueIds: ['j_clue_1'],
+        introLine: '清江渡口跳出「七律水波史萊姆」：「想過橋進草堂？先答對《江村》七言律詩的秘密！」',
+        defeatLine: '七律水波史萊姆化作清涼水花讓開木橋：「答得真好！七言律詩首句入韻都被你摸透啦！」',
+        rewardItems: [{ id: 'jishu_riceball', count: 1 }],
+        questions: [
+          {
+            id: 'j_slime_q1',
+            requiredClueId: 'j_clue_1',
+            hintIfUnexplored: '看看渡口石碑或打開「習作對照本」，數數看七言律詩總共有幾個字！',
+            question: '杜甫《江村》是一首「七言律詩」，請問全詩共有幾句？總字數是多少字？',
+            options: [
+              { id: 'A', text: '4 句，共 28 字' },
+              { id: 'B', text: '8 句，共 40 字' },
+              { id: 'C', text: '8 句，共 56 字' },
+              { id: 'D', text: '4 句，共 20 字' }
+            ],
+            answer: 'C',
+            explanation: '「七言」代表每句 7 字，「律詩」共 8 句，所以 8 × 7 ＝ 56 字！'
+          },
+          {
+            id: 'j_slime_q2',
+            requiredClueId: 'j_clue_1',
+            hintIfUnexplored: '唸唸看《江村》第 1、2、4、6、8 句的最後一個字：「流、幽、鷗、鉤、求」！',
+            question: '《江村》全詩押「ㄡ」韻，和五言律詩《過故人莊》不同的是，它的哪一句「也一起押韻」了？',
+            options: [
+              { id: 'A', text: '第 1 句的「流（ㄌㄧㄡˊ）」（七言律詩常見首句入韻）' },
+              { id: 'B', text: '第 3 句的「燕」' },
+              { id: 'C', text: '第 5 句的「局」' },
+              { id: 'D', text: '第 7 句的「米」' }
+            ],
+            answer: 'A',
+            explanation: '七言律詩第一句常一起押韻（首句入韻），所以第 1 句「流」和第 2、4、6、8 句的「幽、鷗、鉤、求」都押「ㄡ」韻！'
+          },
+          {
+            id: 'j_slime_q3',
+            requiredClueId: 'j_clue_1',
+            hintIfUnexplored: '查查看渡口石碑對「清江一曲（ㄑㄩˇ）抱（ㄅㄠˋ）村流」的解釋喔！',
+            question: '「清江一曲（ㄑㄩˇ）抱（ㄅㄠˋ）村流」中的「抱」字，運用了哪一種修辭技巧？',
+            options: [
+              { id: 'A', text: '設問修辭' },
+              { id: 'B', text: '擬人修辭（把江水寫得像張開手臂懷抱村莊）' },
+              { id: 'C', text: '誇飾修辭' },
+              { id: 'D', text: '借代修辭' }
+            ],
+            answer: 'B',
+            explanation: '江水不會真的「擁抱」，詩人用「抱」字賦予清江人的溫柔動作，是生動的擬人修辭！'
+          },
+          {
+            id: 'j_slime_q4',
+            requiredClueId: 'j_clue_1',
+            hintIfUnexplored: '「長夏江村事事幽（ㄧㄡ）」裡，哪一個字最能代表全詩的氛圍（詩眼）？',
+            question: '「長夏江村事事幽（ㄧㄡ）」中，哪一個字是全詩的「詩眼」，點出杜甫暫居草堂的心境？',
+            options: [
+              { id: 'A', text: '長' },
+              { id: 'B', text: '夏' },
+              { id: 'C', text: '事' },
+              { id: 'D', text: '幽（清幽、寧靜自在）' }
+            ],
+            answer: 'D',
+            explanation: '「幽」字統領全詩：環境清幽、燕鷗自在、妻兒恬適，展現戰亂後難得的寧靜！'
+          }
+        ]
+      },
+      {
+        id: 'yan_ou_golem',
+        order: 2,
+        name: '雙燕鷗影魔偶',
+        hp: 2,
+        zone: '草堂屋簷與溪畔',
+        isBoss: false,
+        spriteKey: 'twin_golem',
+        recommendedClueIds: ['j_clue_2'],
+        introLine: '屋簷下飛出「雙燕鷗影魔偶」：「自去自來對誰呢？答不出頷聯對仗就別進庭院！」',
+        defeatLine: '雙燕鷗影魔偶拍翅飛上屋簷：「太工整了！堂上燕與水中鷗都在為你喝采！」',
+        rewardItems: [{ id: 'bamboo_pouch', count: 1 }],
+        questions: [
+          {
+            id: 'j_golem_q1',
+            requiredClueId: 'j_clue_2',
+            hintIfUnexplored: '看看堂上燕與水中鷗給的線索：「自去自來」和哪四個字結構一模一樣？',
+            question: '在頷聯「自去自來堂上燕，相親相近水中鷗（ㄡ）」中，哪一組詞語和「自去自來」形成工整對仗？',
+            options: [
+              { id: 'A', text: '水中鷗' },
+              { id: 'B', text: '相親相近' },
+              { id: 'C', text: '長夏江村' },
+              { id: 'D', text: '清江一曲' }
+            ],
+            answer: 'B',
+            explanation: '「自去自來」對上「相親相近」，都是 ABAC 結構的四字詞語，節奏非常活潑！'
+          },
+          {
+            id: 'j_golem_q2',
+            requiredClueId: 'j_clue_2',
+            hintIfUnexplored: '對照「堂上燕」與「水中鷗」的詞性位置吧！',
+            question: '下列關於「堂上燕」與「水中鷗（ㄡ）」的對仗分析，哪一項「正確」？',
+            options: [
+              { id: 'A', text: '兩者都是「地點名詞＋動物名詞」，詞性完全相對' },
+              { id: 'B', text: '「堂上燕」是動詞，「水中鷗」是形容詞' },
+              { id: 'C', text: '這兩句位在首聯，所以不用對仗' },
+              { id: 'D', text: '燕子和白鷗在詩裡正在互相吵架' }
+            ],
+            answer: 'A',
+            explanation: '「堂（地點）＋上＋燕（動物）」對上「水（地點）＋中＋鷗（動物）」，是頷聯工整的地點動物對！'
+          },
+          {
+            id: 'j_golem_q3',
+            requiredClueId: 'j_clue_2',
+            hintIfUnexplored: '想想看，為什麼燕子敢在屋簷「自去自來」，水裡的白鷗也敢「相親相近」？',
+            question: '頷聯描寫燕子「自去自來」、白鷗「相親相近」，主要是為了表現什麼樣的江村氛圍？',
+            options: [
+              { id: 'A', text: '草堂裡鬧鳥災，趕都趕不走' },
+              { id: 'B', text: '人與動物和諧共處、自由自在又充滿生機的寧靜氛圍' },
+              { id: 'C', text: '詩人想把燕子和白鷗抓來煮湯' },
+              { id: 'D', text: '夏天天氣太冷，鳥類都飛不動了' }
+            ],
+            answer: 'B',
+            explanation: '動物不受驚擾、自由親近人，正烘托出江村「事事幽」的平和與安詳！'
+          },
+          {
+            id: 'j_golem_q4',
+            requiredClueId: 'j_clue_2',
+            hintIfUnexplored: '比對一下律詩四聯的名稱，第 3、4 句叫做什麼聯？',
+            question: '「自去自來堂上燕，相親相近水中鷗」在《江村》全詩中屬於哪一聯？',
+            options: [
+              { id: 'A', text: '首聯（第 1、2 句）' },
+              { id: 'B', text: '頷聯（第 3、4 句，規定必須對仗）' },
+              { id: 'C', text: '頸聯（第 5、6 句）' },
+              { id: 'D', text: '尾聯（第 7、8 句）' }
+            ],
+            answer: 'B',
+            explanation: '第 3、4 句稱為「頷聯」，是律詩規定必須對仗的兩聯之一！'
+          }
+        ]
+      },
+      {
+        id: 'boss_jiangcun',
+        order: 3,
+        name: '知足心魔（終極 Boss）',
+        hp: 3,
+        zone: '江村老友送米處',
+        isBoss: true,
+        spriteKey: 'boss_chrysanthemum',
+        recommendedClueIds: ['j_clue_3', 'j_clue_4'],
+        introLine: '「知足心魔 Boss」現身擋住草堂大門：「歷經戰亂又清貧的杜甫，真的能知足快樂嗎？答對我的試煉才算通關！」',
+        defeatLine: '知足心魔化作溫暖陽光消散：「佩服！在清貧中仍保有天倫之樂與知足之心，這就是詩聖的胸懷！」',
+        rewardItems: [],
+        questions: [
+          {
+            id: 'j_boss_q1',
+            requiredClueId: 'j_clue_3',
+            hintIfUnexplored: '去庭院跟老妻與稚（ㄓˋ）子聊聊吧！看看他們在用什麼做棋盤和魚鉤！',
+            question: '頸聯「老妻畫紙為棋局，稚（ㄓˋ）子敲針作釣鉤」生動呈現了什麼樣的生活畫面？',
+            options: [
+              { id: 'A', text: '家裡太有錢，用金紙和銀針當玩具' },
+              { id: 'B', text: '雖然生活清貧，但妻子畫紙下棋、小兒子敲針做魚鉤，一家人自得其樂的天倫之樂' },
+              { id: 'C', text: '妻子和孩子因為沒東西吃而吵架' },
+              { id: 'D', text: '詩人抱怨家人都不幫忙做家事' }
+            ],
+            answer: 'B',
+            explanation: '買不起象棋與魚竿卻就地取材「畫紙為棋局」、「敲針作釣鉤」，正是杜甫在貧困中感受家庭溫暖的動人寫照！'
+          },
+          {
+            id: 'j_boss_q2',
+            requiredClueId: 'j_clue_4',
+            hintIfUnexplored: '看看老友送來的祿米袋字條，「供」在這裡要念幾聲？',
+            question: '尾聯「但有故人供（？）祿米」中，「供」字正確的讀音與意思是什麼？',
+            options: [
+              { id: 'A', text: '念 ㄍㄨㄥˋ，意思是供奉神明' },
+              { id: 'B', text: '念 ㄍㄨㄥ，意思是「供給、提供」糧食' },
+              { id: 'C', text: '念 ㄍㄨㄥˇ，意思是拱手道謝' },
+              { id: 'D', text: '念 ㄎㄨㄥ，意思是沒有米了' }
+            ],
+            answer: 'B',
+            explanation: '「提供、供給」時讀作一聲「ㄍㄨㄥ」，「供祿米」指老朋友幫忙供給基本糧食。'
+          },
+          {
+            id: 'j_boss_q3',
+            requiredClueId: 'j_clue_4',
+            hintIfUnexplored: '查查看「習作對照本」裡對「微軀（ㄑㄩ）」和「更何求」的註釋吧！',
+            question: '「微軀（ㄑㄩ）此外更何求（ㄑㄧㄡˊ）」這句反問句，表達了杜甫什麼樣的人生態度？',
+            options: [
+              { id: 'A', text: '覺得自己很渺小，非常自卑難過' },
+              { id: 'B', text: '只要生活溫飽、家人平安，就別無所求的「知足常樂」態度' },
+              { id: 'C', text: '希望老朋友多送一點黃金珠寶來' },
+              { id: 'D', text: '想要立刻回長安城去當大官發財' }
+            ],
+            answer: 'B',
+            explanation: '「此外更何求」意思就是「除了這些溫飽與家人相伴，我還能有什麼別的奢求呢？」，展現知足感恩的心境！'
+          },
+          {
+            id: 'j_boss_q4',
+            requiredClueId: 'j_clue_3',
+            hintIfUnexplored: '這題結合第一大關《過故人莊》與第二大關《江村》！想想孟浩然和杜甫在詩裡各自在做什麼？',
+            question: '【雙詩大比較】孟浩然《過故人莊》和杜甫《江村》都在寫農村生活，兩首詩在「寫作角度」上有什麼最大的不同？',
+            options: [
+              { id: 'A', text: '《過故人莊》是去老朋友家「作客」；《江村》是描寫詩人「自己家」的日常天倫之樂' },
+              { id: 'B', text: '《過故人莊》寫冬天；《江村》寫春天' },
+              { id: 'C', text: '《過故人莊》是七言律詩；《江村》是五言絕句' },
+              { id: 'D', text: '兩首詩的作者都是杜甫' }
+            ],
+            answer: 'A',
+            explanation: '這就是雙詩連動的關鍵考點！孟浩然受邀「作客」故人莊，重在朋友情誼；杜甫則是「自家」江邊草堂日常，重在戰亂後安居知足與天倫之樂！'
+          },
+          {
+            id: 'j_boss_q5',
+            requiredClueId: 'j_clue_3',
+            hintIfUnexplored: '再看一次頸聯「老妻畫紙為棋局，稚子敲針作釣鉤」的對仗結構！',
+            question: '在頸聯「老妻畫紙為棋局，稚（ㄓˋ）子敲針作釣鉤」中，哪兩個字是意思相近、互相對仗的「動詞」？',
+            options: [
+              { id: 'A', text: '「老妻」與「稚子」' },
+              { id: 'B', text: '「棋局」與「釣鉤」' },
+              { id: 'C', text: '「為（當作）」與「作（做成）」' },
+              { id: 'D', text: '「紙」與「針」' }
+            ],
+            answer: 'C',
+            explanation: '「老妻（人物）＋畫（動詞）＋紙（物品）＋為（動詞）＋棋局（物品）」精準對上「稚子＋敲＋針＋作＋釣鉤」，「為」與「作」都是動詞！'
+          }
+        ]
+      }
+    ],
+
+    items: [
+      {
+        id: 'jishu_riceball',
+        name: '雞黍飯糰',
+        shortLabel: '回復文心 +30',
+        effectType: 'heal_hp',
+        value: 30,
+        usableInBattle: true,
+        usableOnMap: true,
+        description: '回復 30 點「文心（HP）」。'
+      },
+      {
+        id: 'bamboo_pouch',
+        name: '竹簡錦囊',
+        shortLabel: '提示＋刪去 2 錯項',
+        effectType: 'eliminate_wrong_options',
+        value: 2,
+        usableInBattle: true,
+        usableOnMap: false,
+        description: '顯示本題關鍵提示，並刪去 2 個錯誤選項！'
+      }
+    ],
+
+    ending: {
+      title: '雙律全破：盛唐田園與江村詩聖！',
+      subtitle: '恭喜你同時通關《過故人莊》（五言律詩）與《江村》（七言律詩）！',
+      dialogues: [
+        '知足心魔散去，浣花溪草堂灑滿金色夏陽。老妻與稚子笑著朝你招手，桌上擺著剛煮好的故人祿米飯！',
+        '你同時完成了孟浩然「五律・作客田園」與杜甫「七律・自家日常」的雙詩探險，把兩首經典律詩的格律與情感都收進心底了！'
+      ],
+      comparisonSummary: [
+        { item: '詩體與字數', poem1: '《過故人莊》五言律詩（40 字）', poem2: '《江村》七言律詩（56 字）' },
+        { item: '押韻位置', poem1: '偶數句押「ㄚ」韻（家、斜 ㄒㄧㄚˊ、麻、花）', poem2: '首句入韻，1/2/4/6/8 句押「ㄡ」韻（流、幽、鷗、鉤、求）' },
+        { item: '生活視角', poem1: '受邀去老友家「作客」（具雞黍、話桑麻）', poem2: '戰亂後安居「自家」日常（老妻棋局、稚子釣鉤）' }
+      ],
+      speedRanks: [
+        { maxSeconds: 360, rankTitle: '⚡ 閃電雙詩詩聖', comment: '6 分鐘內火速通關《江村》習作挑戰，太厲害了！' },
+        { maxSeconds: 600, rankTitle: '🌟 浣花溪清幽旅人', comment: '在目標時間內穩健完賽，習作重點全掌握！' },
+        { maxSeconds: 999999, rankTitle: '🌱 知足常樂學士', comment: '細細品味每句註釋與對仗，成功完成雙詩大冒險！' }
+      ]
+    }
+  };
+
   if (typeof window !== 'undefined') {
     window.DQ_POEM_RPG_DATA = DQ_POEM_RPG_DATA;
+    window.DQ_POEM_CHAPTER2_DATA = DQ_POEM_CHAPTER2_DATA;
   }
   if (typeof global !== 'undefined') {
     global.DQ_POEM_RPG_DATA = DQ_POEM_RPG_DATA;
+    global.DQ_POEM_CHAPTER2_DATA = DQ_POEM_CHAPTER2_DATA;
   }
   if (typeof module !== 'undefined' && module.exports) {
+    DQ_POEM_RPG_DATA.CHAPTER2 = DQ_POEM_CHAPTER2_DATA;
     module.exports = DQ_POEM_RPG_DATA;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

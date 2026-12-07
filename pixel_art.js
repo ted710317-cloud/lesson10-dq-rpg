@@ -5,9 +5,9 @@
    結構：
      - PIXEL_ART.meta       尺寸與透明字元定義（'.' 與 ' ' 皆代表透明）
      - PIXEL_ART.palette    唐風山水田園 SNES 色盤（字元鍵 -> #RRGGBB）
-     - PIXEL_ART.tiles      16x16 地圖磚塊矩陣（19 種場景磚）
-     - PIXEL_ART.sprites    16x16 角色行走／NPC 精靈（meng 含 4 向各 2 幀）
-     - PIXEL_ART.monsters   戰鬥怪物立繪（24x24 四隻精怪 + 32x32 菊花魔王）
+     - PIXEL_ART.tiles      16x16 地圖磚塊矩陣（23 種場景磚：含第一關 19 種＋第二關江村 4 種）
+     - PIXEL_ART.sprites    16x16 角色行走／NPC 精靈（meng 與 dufu 均含 4 向各 2 幀）
+     - PIXEL_ART.monsters   戰鬥怪物立繪（第一關 5 隻＋第二關江村 3 隻）
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -19,13 +19,17 @@
       spriteSizes: {
         tiles: { width: 16, height: 16 },
         meng: { width: 16, height: 16, framesPerDir: 2 },
+        dufu: { width: 16, height: 16, framesPerDir: 2 },
         npcs: { width: 16, height: 16 },
         monsters: {
           slime: { width: 24, height: 24 },
           bat: { width: 24, height: 24 },
           farm_spirit: { width: 24, height: 24 },
           twin_golem: { width: 24, height: 24 },
-          boss_chrysanthemum: { width: 32, height: 32 }
+          boss_chrysanthemum: { width: 32, height: 32 },
+          jiang_slime: { width: 24, height: 24 },
+          yan_ou_golem: { width: 24, height: 24 },
+          boss_jiangcun: { width: 32, height: 32 }
         }
       }
     },
@@ -75,9 +79,16 @@
       /* 人物膚色、儒巾青衫與神怪紫 */
       f: '#F7CEAA', /* 人物暖膚色 */
       F: '#D79E74', /* 膚色陰影 */
-      H: '#3D2A22', /* 髮絲／老翁鬍鬚深褐 */
+      H: '#3D2A22', /* 髮絲／老翁／杜甫長鬚深褐 */
       a: '#489C8E', /* 孟浩然青衫亮色 */
       A: '#26635A', /* 青衫暗褶 */
+      i: '#3E6A8F', /* 杜甫靛青布衫亮色 */
+      I: '#2C4F6B', /* 杜甫沉穩靛青布衫 */
+      j: '#1C3447', /* 杜甫靛青布衫暗褶 */
+      e: '#E87D8B', /* 長夏荷花藕粉 */
+      n: '#C85566', /* 荷花深粉陰影 */
+      h: '#47A668', /* 夏荷翠綠荷葉 */
+      z: '#2A7B5B', /* 荷葉深綠脈紋 */
       E: '#E4F3F5', /* 軒窗紙亮青白 */
       v: '#8B6FB0', /* 紫陌幽光 */
       V: '#543D75'  /* 深紫陰影 */
@@ -465,6 +476,86 @@
         'qqqqSqqqqqqqSqqq',
         'qqqqSqqqqqqqSqqq',
         'ssssssssssssssss'
+      ],
+
+      /* 20. 草堂茅草屋頂（杜甫成都草堂） */
+      thatch_roof: [
+        'DDDDDDDDDDDDDDDD',
+        'dddddddddddddddd',
+        'TTTTTTTTTTTTTTTT',
+        'tTTtTTtTTtTTtTTt',
+        'TTTTTTTTTTTTTTTT',
+        'tPtTTtPtTTtPtTTt',
+        'PPPPPPPPPPPPPPPP',
+        'TTTTTTTTTTTTTTTT',
+        'tTTtTTtTTtTTtTTt',
+        'TTTtTTTTTTTtTTTT',
+        'BBBBBBBBBBBBBBBB',
+        'tTTtTTtTTtTTtTTt',
+        'TTTTTTTTTTTTTTTT',
+        'tttPPPPtttPPPPtt',
+        'BBBBBBBBBBBBBBBB',
+        'KKKKKKKKKKKKKKKK'
+      ],
+
+      /* 21. 屋簷雙燕竹窗（自去自來堂上燕） */
+      swallow_eave: [
+        'BBBBBBBBBBBBBBBB',
+        'BPTTTTTTTTTTTTPB',
+        'BPKWWKKKKKKWWKPB',
+        'BPKKWKKKKKKWKKPB',
+        'BPKBBBBBBBBBBKPB',
+        'BPKBdEddddEdBKPB',
+        'BPKBdEdWWdEdBKPB',
+        'BPKBdEdWWdEdBKPB',
+        'BPKBBBBBBBBBBKPB',
+        'BPKBdEdKKdEdBKPB',
+        'BPKBdEKWWKEdBKPB',
+        'BPKBBBBBBBBBBKPB',
+        'BPPPPPPPPPPPPPPB',
+        'BPWWWWWWWWWWWWPB',
+        'BBBBBBBBBBBBBBBB',
+        'KKKKKKKKKKKKKKKK'
+      ],
+
+      /* 22. 庭院白紙棋局石桌（老妻畫紙為棋局） */
+      chess_table: [
+        'gggggggggggggggg',
+        'ggglgggggggglggg',
+        'gggKKKKKKKKKKggg',
+        'ggKSSSSSSSSSSKgg',
+        'ggKSWWWWWWWWsKgg',
+        'ggKSWkkWWkkWsKgg',
+        'ggKSWKWWWRKWsKgg',
+        'ggKSWkkWWkkWsKgg',
+        'ggKSWRWWWKKWsKgg',
+        'ggKSWWWWWWWWsKgg',
+        'ggKssssssssssKgg',
+        'ggKKKKKKKKKKKKgg',
+        'ggggKssKKssKgggg',
+        'ggggKssKKssKgggg',
+        'gggGGKKKKKKGGggg',
+        'gggggggggggggggg'
+      ],
+
+      /* 23. 長夏荷葉清江水波（抱村流・相親相近水中鷗） */
+      lotus_water: [
+        'CCCCCCCCCCCCCCCC',
+        'CCuuccCCCCCCCCCC',
+        'CCCCCCCChhhCCCCC',
+        'CCCCCCChlzhCCCCC',
+        'CCeeCCChhhhCCCCC',
+        'CenennCCzzCCCCCC',
+        'CCeeCCCCCCCCCCuu',
+        'CCCCCCCCCCCCCCCC',
+        'CuuccCCCCCCCCCCC',
+        'CCCCCCCCChhhhCCC',
+        'CCCCCCCCChlzhCCC',
+        'CCCCCCCCChhhhCCC',
+        'CCCCCCCCCCzzCCCC',
+        'CCCCccuuCCCCCCCC',
+        'CCCCCCCCCCCCCCCC',
+        'CCCCCCCCCCCCCCCC'
       ]
     },
 
@@ -706,6 +797,222 @@
         '....KBBKKBBKyYK.',
         '....KKKKKKKKKKK.',
         '................'
+      ],
+
+      /* 第二大關主角：杜甫（高冠烏紗折角巾＋清癯面容長鬚＋靛青布衫＋竹杖，4 向各 2 幀） */
+      dufu: {
+        down: [
+          [
+            '....KKKKKKKK....',
+            '....KSSKKSSK....',
+            '....KKKKKKKK....',
+            '.....KffffK.....',
+            '.....KfKKfK.....',
+            '.....KfHHfK.....',
+            '.....KHHHHK.....',
+            '...KKIIyyIIKKB..',
+            '..KfiIIyyIIifB..',
+            '..KfjIIjjIIjfB..',
+            '...KKIIjjIIKKB..',
+            '....KIIjjIIK.B..',
+            '....KiiKKiiK.B..',
+            '....KBBKKBBK.K..',
+            '....KKKKKKKK....',
+            '................'
+          ],
+          [
+            '....KKKKKKKK....',
+            '....KSSKKSSK....',
+            '....KKKKKKKK....',
+            '.....KffffK.....',
+            '.....KfKKfK.....',
+            '.....KfHHfK.....',
+            '.....KHHHHK.....',
+            '...KKIIyyIIKKB..',
+            '..KfiIIyyIIifB..',
+            '..KfjIIjjIIjfB..',
+            '...KKIIjjIIKKB..',
+            '....KIIjjIIK.B..',
+            '...KiiK..KiiKB..',
+            '...KBBK..KBBKK..',
+            '...KKKK..KKKK...',
+            '................'
+          ]
+        ],
+        up: [
+          [
+            '....KKKKKKKK....',
+            '....KSSKKSSK....',
+            '....KKKKKKKK....',
+            '.....KHHHHK.....',
+            '.....KHHHHK.....',
+            '.....KKKKKK.....',
+            '.....KjjjjK.....',
+            '...KKIIIIIIKKB..',
+            '..KiiIIjjIIiiB..',
+            '..KiiIIjjIIiiB..',
+            '...KKIIjjIIKKB..',
+            '....KIIjjIIK.B..',
+            '....KiiKKiiK.B..',
+            '....KBBKKBBK.K..',
+            '....KKKKKKKK....',
+            '................'
+          ],
+          [
+            '....KKKKKKKK....',
+            '....KSSKKSSK....',
+            '....KKKKKKKK....',
+            '.....KHHHHK.....',
+            '.....KHHHHK.....',
+            '.....KKKKKK.....',
+            '.....KjjjjK.....',
+            '...KKIIIIIIKKB..',
+            '..KiiIIjjIIiiB..',
+            '..KiiIIjjIIiiB..',
+            '...KKIIjjIIKKB..',
+            '....KIIjjIIK.B..',
+            '...KiiK..KiiKB..',
+            '...KBBK..KBBKK..',
+            '...KKKK..KKKK...',
+            '................'
+          ]
+        ],
+        left: [
+          [
+            '....KKKKKKKK....',
+            '....KSSKKKKK....',
+            '....KKKKKKKK....',
+            '.....KfffHHK....',
+            '.....KfKfHHK....',
+            '.....KHHfffK....',
+            '.....KHHHHK.....',
+            '...BKIIIIIIK....',
+            '...BKfIIyyIK....',
+            '...BKKIIjjIK....',
+            '...B.KIIIIK.....',
+            '...B.KIIjIK.....',
+            '...B.KiiKiK.....',
+            '...K.KBBKBK.....',
+            '.....KKKKKK.....',
+            '................'
+          ],
+          [
+            '....KKKKKKKK....',
+            '....KSSKKKKK....',
+            '....KKKKKKKK....',
+            '.....KfffHHK....',
+            '.....KfKfHHK....',
+            '.....KHHfffK....',
+            '.....KHHHHK.....',
+            '...BKIIIIIIK....',
+            '...BKfIIyyIK....',
+            '...BKKIIjjIK....',
+            '...B.KIIIIK.....',
+            '...B.KIIjIK.....',
+            '...BKiK.KiK.....',
+            '...KKBK.KBK.....',
+            '....KKK.KKK.....',
+            '................'
+          ]
+        ],
+        right: [
+          [
+            '....KKKKKKKK....',
+            '....KKKKKSSK....',
+            '....KKKKKKKK....',
+            '....KHHfffK.....',
+            '....KHHfKfK.....',
+            '....KfffHHK.....',
+            '.....KHHHHK.....',
+            '....KIIIIIIKB...',
+            '....KIyyIIfKB...',
+            '....KIjjIIKKB...',
+            '.....KIIIIK.B...',
+            '.....KIjIIK.B...',
+            '.....KiKiiK.B...',
+            '.....KBKBBK.K...',
+            '.....KKKKKK.....',
+            '................'
+          ],
+          [
+            '....KKKKKKKK....',
+            '....KKKKKSSK....',
+            '....KKKKKKKK....',
+            '....KHHfffK.....',
+            '....KHHfKfK.....',
+            '....KfffHHK.....',
+            '.....KHHHHK.....',
+            '....KIIIIIIKB...',
+            '....KIyyIIfKB...',
+            '....KIjjIIKKB...',
+            '.....KIIIIK.B...',
+            '.....KIjIIK.B...',
+            '.....KiK.KiKB...',
+            '.....KBK.KBKK...',
+            '.....KKK.KKK....',
+            '................'
+          ]
+        ]
+      },
+
+      /* 老妻（畫紙為棋局） */
+      npc_wife: [
+        '.....KKKKKK.....',
+        '....KHHHHHHK....',
+        '....KHHeeHHK....',
+        '....KffffffK....',
+        '....KfKffKfK....',
+        '....KffffffK....',
+        '.....KFFFFK.....',
+        '...KKeeeeeeKK...',
+        '..KeeWWWWWWeeK..',
+        '..KfeWkkkkWefK..',
+        '..KKeWWWWWWeeK..',
+        '....KeenneeK....',
+        '....KeeKKeeK....',
+        '....KBBKKBBK....',
+        '....KKKKKKKK....',
+        '................'
+      ],
+
+      /* 稚子（敲針作釣鉤） */
+      npc_child: [
+        '.....KKKKKK.....',
+        '....KHHHHHHK....',
+        '.....KHHKKK.....',
+        '.....KffffK.....',
+        '.....KfKffK.....',
+        '.....KfRRfK.....',
+        '......KFFK......',
+        '....KKCCCCKK..B.',
+        '...KCCccccCCKBW.',
+        '...KfCCCCCCfKW..',
+        '....KKccccKK.W..',
+        '.....KCCCCK..W..',
+        '.....KcKKcK..y..',
+        '.....KBKKBK.....',
+        '.....KKKKKK.....',
+        '................'
+      ],
+
+      /* 送祿米老友（帶米袋） */
+      npc_supplier: [
+        '.....KKKKKK.....',
+        '....KHHHHHHK....',
+        '....KHHyyHHK....',
+        '....KffffffK....',
+        '....KfKffKfK....',
+        '....KffffffK....',
+        '.....KFFFFK.....',
+        '...KKPPPPPPKK...',
+        '..KPPppyyppPPK..',
+        '..KfPppppppKKK..',
+        '..KKPppWWKTTTTK.',
+        '....KPPPKTRWWWTK',
+        '....KppKKTTTTTTK',
+        '....KBBKKBKKKKKK',
+        '....KKKKKKKK....',
+        '................'
       ]
     },
 
@@ -858,6 +1165,98 @@
         '......KrrKK..........KKrrK......',
         '.....KYYK..............KYYK.....',
         '.....KKKK..............KKKK.....',
+        '................................'
+      ],
+
+      /* 6. 七律水波史萊姆 (24x24) — 第二大關初階怪 */
+      jiang_slime: [
+        '..........KKKK..........',
+        '.........KeeenK.........',
+        '........KhhhhhhK........',
+        '.......KhhzzzzhhK.......',
+        '........KKKKKKKK........',
+        '........KccccccK........',
+        '.......KccuuccccK.......',
+        '......KccuuucccccK......',
+        '.....KccccccccccccK.....',
+        '....KccccccccccccccK....',
+        '...KcccccKKccKKcccccK...',
+        '..KccccccKWccWKccccccK..',
+        '..KccccccKKccKKccccccK..',
+        '..KcccceecccccceeccccK..',
+        '..KcccccccKKKKcccccccK..',
+        '..KccccccccccccccccccK..',
+        '..KccCCccccccccccCCccK..',
+        '...KccCCCCccccCCCCccK...',
+        '...KCCCccccccccccCCCK...',
+        '....KCCCCCCCCCCCCCCK....',
+        '...KuuuuuuuuuuuuuuuuK...',
+        '....KKKKKKKKKKKKKKKK....',
+        '........................',
+        '........................'
+      ],
+
+      /* 7. 雙燕鷗影魔偶 (24x24) — 左燕右鷗對仗怪 */
+      yan_ou_golem: [
+        '........................',
+        '..KKKKKK........KKKKKK..',
+        '.KIIIIIIK......KWWWWWWK.',
+        '.KIIWWIIK......KWWwwWWK.',
+        '.KIWKKWIK.KKKK.KWWKKWWK.',
+        '.KIKRRKIKKhhhhKKWKyKWwK.',
+        '.KIIIIIIK.KKKK.KWWWWWWK.',
+        'KIIWWWWIIK....KWWccccWWK',
+        'KIWWKKWWIK....KWccWWccWK',
+        '.KIIWWIIKKKKKKKWWccccWWK',
+        '..KIIIIIIKuuuuKWWWWWWWWK',
+        '..KIIjjIIKhhhhKWWwwwwWWK',
+        '.KIIIIIIIIKKKKKWWWWWWWWK',
+        '.KIIWWWWIK....KWWccccWWK',
+        '..KIIIIIIK....KWWWWWWWWK',
+        '..KIIKKIIK....KWWKKKKWWK',
+        '..KIIKKIIK....KwwKKwwKK.',
+        '..KjjKKjjK....KssKKssK..',
+        '..KKKKKKKK....KKKKKKKK..',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+        '........................'
+      ],
+
+      /* 8. 知足心魔 Boss (32x32) — 第二大關壓軸魔王 */
+      boss_jiangcun: [
+        '...........KKKKKKKKKK...........',
+        '........KKKVVVVVVVVVVKKK........',
+        '......KKVVvvMMMMMMMMvvVVKK......',
+        '....KKVVvvMMbbbbbbbbMMvvVVKK....',
+        '...KVVvvMMbbhhhhhhhhbbMMvvVVK...',
+        '..KVVvvMbbhhzzzzzzzzhhbbMvvVVK..',
+        '..KVVvMMbhhKKKKKKKKKKhhbMMvVVK..',
+        '.KVVvMMbhKKVVVVVVVVVVKKhbMMvVVK.',
+        '.KVVvMMbhKVVvvMMMMvvVVKhhbMMvVK.',
+        '.KVVvMMbhKVvKKKMMKKKvVKhhbMMvVK.',
+        '.KVVvMMbhKVvKRRMMRRKvVKhhbMMvVK.',
+        '.KVVvMMbhKVvKKKMMKKKvVKhhbMMvVK.',
+        '..KVVvMMbhKVVvvvvvvVVKhhbMMvVK..',
+        '..KVVvMMbhKVVvKKKKvVVKhhbMMvVK..',
+        '...KVVvMMbhKKKRRRRKKKhhbMMvVK...',
+        '....KKVVvMMbhhhhhhhhbMMvVVKK....',
+        '.....KKKKVMMbbbbbbbbMMVKKKK.....',
+        '...KKIIIIIMMMMMMMMMMMMIIIIIKK...',
+        '..KIIiiiCCMMMMMMMMMMMMCCiiiIIK..',
+        '.KIIiiCCccMMMMMMMMMMMMccCCiiIIK.',
+        '.KIIiiCCccMMKKKKKKKKMMccCCiiIIK.',
+        '..KKIiCCccMKRRRRRRRRKMccCCiIKK..',
+        '....KICCccMKRRYYYYRRKMccCCIK....',
+        '...KjjCCccMKRRRRRRRRKMccCCjjK...',
+        '..KjjjCCccMMKKKKKKKKMMccCCjjjK..',
+        '..KjjjjCCcMMMMMMMMMMMMcCCjjjjK..',
+        '...KKKKCCcMMMMMMMMMMMMcCCKKKK...',
+        '......KjjK............KjjK......',
+        '.....KjjK..............KjjK.....',
+        '....KIIKK..............KKIIK....',
+        '....KKKK................KKKK....',
         '................................'
       ]
     }
