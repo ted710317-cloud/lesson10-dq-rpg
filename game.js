@@ -428,6 +428,7 @@
     analogActive: false,
     analogPointerId: null,
     analogMagnitude: 0,
+    analogSecondaryDir: null,
     grassSteps: 0,
 
     // 勇者數值與收集進度
@@ -824,13 +825,22 @@
     let visY = state.py;
     if (state.moving) {
       const dur = state.moving.durationMs || STEP_DURATION_MS;
-      const t = Math.min(1, (nowMs - state.moving.startMs) / dur);
+      const elapsed = nowMs - state.moving.startMs;
+      const t = Math.min(1, elapsed / dur);
       visX = state.moving.fromX + (state.moving.toX - state.moving.fromX) * t;
       visY = state.moving.fromY + (state.moving.toY - state.moving.fromY) * t;
       if (t >= 1) {
-        finishStep();
-        visX = state.px;
-        visY = state.py;
+        const overshoot = Math.min(dur * 0.4, Math.max(0, elapsed - dur));
+        finishStep(nowMs, overshoot);
+        if (state.moving) {
+          const nextDur = state.moving.durationMs || STEP_DURATION_MS;
+          const nextT = Math.min(1, Math.max(0, (nowMs - state.moving.startMs) / nextDur));
+          visX = state.moving.fromX + (state.moving.toX - state.moving.fromX) * nextT;
+          visY = state.moving.fromY + (state.moving.toY - state.moving.fromY) * nextT;
+        } else {
+          visX = state.px;
+          visY = state.py;
+        }
       }
     }
 
@@ -945,29 +955,51 @@
     return Math.round(185 - t * 70); // 輕推慢走 185ms/格，推到底快跑 115ms/格
   }
 
-  function startStep(dir, customDurationMs) {
+  function startStep(dir, customDurationMs, startOverrideMs) {
     if (!state.started || state.moving || state.dialog || state.battle || state.modalType) return;
-    state.dir = dir;
     const deltas = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     const d = deltas[dir];
     if (!d) return;
 
-    const nx = state.px + d[0];
-    const ny = state.py + d[1];
+    let targetDir = dir;
+    let nx = state.px + d[0];
+    let ny = state.py + d[1];
 
     // 若撞到地圖上的未擊敗怪物，直接觸發戰鬥！
     const hitMonster = state.mapMonsters.find(function (mm) {
       return !state.monstersDefeated[mm.monsterId] && mm.x === nx && mm.y === ny;
     });
     if (hitMonster) {
+      state.dir = targetDir;
       startBattle(hitMonster.monsterId);
       return;
     }
 
+    // 斜向滑牆（Wall-Sliding）：主方向遇牆壁/樹木時，若類比搖桿有次軸分量，嘗試順牆緣滑步
     if (!isTileWalkable(nx, ny)) {
-      return;
+      const secDir = state.analogActive ? state.analogSecondaryDir : null;
+      const sd = secDir && deltas[secDir];
+      if (sd && secDir !== dir) {
+        const sx = state.px + sd[0];
+        const sy = state.py + sd[1];
+        const secHasMonster = state.mapMonsters.some(function (mm) {
+          return !state.monstersDefeated[mm.monsterId] && mm.x === sx && mm.y === sy;
+        });
+        if (!secHasMonster && isTileWalkable(sx, sy)) {
+          targetDir = secDir;
+          nx = sx;
+          ny = sy;
+        } else {
+          state.dir = targetDir;
+          return;
+        }
+      } else {
+        state.dir = targetDir;
+        return;
+      }
     }
 
+    state.dir = targetDir;
     AudioEngine.playStep();
     state.stepFrame = (state.stepFrame + 1) % 2;
     state.moving = {
@@ -975,12 +1007,12 @@
       fromY: state.py,
       toX: nx,
       toY: ny,
-      startMs: performance.now(),
+      startMs: startOverrideMs || performance.now(),
       durationMs: customDurationMs || STEP_DURATION_MS
     };
   }
 
-  function finishStep() {
+  function finishStep(nowMs, overshoot) {
     if (!state.moving) return;
     state.px = state.moving.toX;
     state.py = state.moving.toY;
@@ -995,7 +1027,15 @@
       if (state.grassSteps >= GRASS_ENCOUNTER_STEPS) {
         state.grassSteps = 0;
         startBattle(z.monsterId);
+        return;
       }
+    }
+
+    // 無縫串接下一步：避免每跨一格就停頓 1 幀（16ms）
+    if (state.started && state.heldDir && !state.dialog && !state.battle && !state.modalType) {
+      const nextDur = state.analogActive ? getAnalogStepDuration(state.analogMagnitude) : STEP_DURATION_MS;
+      const nextStart = (nowMs || performance.now()) - (overshoot || 0);
+      startStep(state.heldDir, nextDur, nextStart);
     }
   }
 
@@ -1610,6 +1650,7 @@
 
   /* ---------- 《詩集筆記》圖鑑 / 教師速度榜 / QR / 通關彈窗 ---------- */
   function openModal(type) {
+    if (typeof state.resetAnalog === 'function') state.resetAnalog();
     state.modalType = type;
     renderModal();
   }
@@ -2132,7 +2173,8 @@
       });
     }
 
-    // 左握把類比式搖桿（Pointer Events 多指獨立操作，含 20% 死區、動態步速與放開回彈）
+    // 左握把類比式搖桿（Window 層級 Pointer 釋放＋觸控防捲動＋斜向滑牆＋多指獨立）
+    const analogWrap = document.querySelector('.analog-joystick');
     const analogBase = document.getElementById('analogBase');
     const analogKnob = document.getElementById('analogKnob');
     const analogPill = document.getElementById('analogStatusPill');
@@ -2143,10 +2185,10 @@
       right: document.getElementById('analogDirRight')
     };
 
-    function setActiveDirIndicator(activeDir) {
+    function setActiveDirIndicator(primaryDir, secondaryDir) {
       Object.keys(dirIndicators).forEach(function (k) {
         if (dirIndicators[k]) {
-          dirIndicators[k].classList.toggle('is-active', k === activeDir);
+          dirIndicators[k].classList.toggle('is-active', k === primaryDir || k === secondaryDir);
         }
       });
     }
@@ -2175,17 +2217,28 @@
       if (mag < DEADZONE) {
         state.heldDir = null;
         state.analogMagnitude = 0;
-        setActiveDirIndicator(null);
+        state.analogSecondaryDir = null;
+        setActiveDirIndicator(null, null);
         if (analogPill) analogPill.textContent = '🕹️ 輕推慢走・推滿快跑';
         return;
       }
 
+      const normX = maxR > 0 ? dx / maxR : 0;
+      const normY = maxR > 0 ? dy / maxR : 0;
       const dir = Math.abs(dx) >= Math.abs(dy)
         ? (dx >= 0 ? 'right' : 'left')
         : (dy >= 0 ? 'down' : 'up');
+      let secDir = null;
+      if (dir === 'left' || dir === 'right') {
+        if (Math.abs(normY) > 0.22) secDir = normY >= 0 ? 'down' : 'up';
+      } else {
+        if (Math.abs(normX) > 0.22) secDir = normX >= 0 ? 'right' : 'left';
+      }
+
       state.heldDir = dir;
       state.analogMagnitude = mag;
-      setActiveDirIndicator(dir);
+      state.analogSecondaryDir = secDir;
+      setActiveDirIndicator(dir, secDir);
 
       const dirLabels = { up: '↑ 向上', down: '↓ 向下', left: '← 向左', right: '→ 向右' };
       const speedTag = mag >= 0.78 ? '快跑' : '慢走';
@@ -2201,7 +2254,8 @@
       state.analogPointerId = null;
       state.heldDir = null;
       state.analogMagnitude = 0;
-      setActiveDirIndicator(null);
+      state.analogSecondaryDir = null;
+      setActiveDirIndicator(null, null);
       if (analogKnob) {
         analogKnob.classList.remove('is-dragging');
         analogKnob.style.transform = 'translate(0px, 0px)';
@@ -2211,31 +2265,58 @@
 
     if (analogBase && analogKnob) {
       state.resetAnalog = resetAnalogStick;
-      analogBase.addEventListener('pointerdown', function (ev) {
+      const touchTarget = analogWrap || analogBase;
+
+      // 徹底防止 iOS Safari 觸控手勢搶走頁面捲動／回彈
+      ['touchstart', 'touchmove'].forEach(function (evName) {
+        touchTarget.addEventListener(evName, function (ev) {
+          ev.preventDefault();
+        }, { passive: false });
+      });
+
+      touchTarget.addEventListener('pointerdown', function (ev) {
         ev.preventDefault();
+        // 若舊指標殘留卡住，立即覆蓋重置為新指標
+        if (state.analogActive && state.analogPointerId !== ev.pointerId) {
+          resetAnalogStick();
+        }
         state.analogActive = true;
         state.analogPointerId = ev.pointerId;
         analogKnob.classList.add('is-dragging');
         try {
-          analogBase.setPointerCapture(ev.pointerId);
+          touchTarget.setPointerCapture(ev.pointerId);
         } catch (_err) {}
         updateAnalogFromPoint(ev.clientX, ev.clientY);
       });
 
-      analogBase.addEventListener('pointermove', function (ev) {
+      // 將 move / up / cancel 綁定於 window，避免手指滑出圓圈或 iOS 遺失事件導致卡死
+      window.addEventListener('pointermove', function (ev) {
         if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
-        ev.preventDefault();
         updateAnalogFromPoint(ev.clientX, ev.clientY);
       });
 
-      analogBase.addEventListener('pointerup', function (ev) {
+      window.addEventListener('pointerup', function (ev) {
         if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
         resetAnalogStick();
       });
 
-      analogBase.addEventListener('pointercancel', function (ev) {
+      window.addEventListener('pointercancel', function (ev) {
         if (!state.analogActive || ev.pointerId !== state.analogPointerId) return;
         resetAnalogStick();
+      });
+
+      touchTarget.addEventListener('lostpointercapture', function (ev) {
+        if (state.analogActive && ev.pointerId === state.analogPointerId) {
+          resetAnalogStick();
+        }
+      });
+
+      window.addEventListener('blur', function () {
+        if (state.analogActive) resetAnalogStick();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && state.analogActive) resetAnalogStick();
       });
     }
 
