@@ -1,5 +1,5 @@
 /**
- * 過故人莊勇者傳｜SFC《勇者鬥惡龍》風格 2D RPG 主引擎
+ * 田園詩勇者傳｜SFC《勇者鬥惡龍》風格 2D RPG 主引擎
  * 檔案：d:\padlet\lesson10_dq_rpg\game.js
  *
  * 依賴全域資料：
@@ -2222,7 +2222,7 @@
       dialog.classList.add('qr-modal');
       const joinUrl = buildJoinUrl();
       content.innerHTML = '<div class="modal-header">' +
-        '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">📱 掃碼加入《過故人莊勇者傳》</h2>' +
+        '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">📱 掃碼加入《田園詩勇者傳》</h2>' +
         '<button type="button" class="dq-btn" id="closeModalBtn">✕</button>' +
       '</div>' +
       '<p style="margin:0;">請使用 iPad 相機掃描下方 QR Code，或輸入教室代碼：</p>' +
@@ -2611,7 +2611,7 @@
 
     const startBtn = document.getElementById('startAdventureBtn');
     if (startBtn) {
-      startBtn.innerHTML = '<span class="dq-cursor" aria-hidden="true">▶</span>開始《過故人莊》大冒險';
+      startBtn.innerHTML = '<span class="dq-cursor" aria-hidden="true">▶</span>開始《田園詩勇者傳》大冒險';
     }
     const timerEl = document.getElementById('timerPill');
     if (timerEl) timerEl.textContent = '⏱ 00:00';

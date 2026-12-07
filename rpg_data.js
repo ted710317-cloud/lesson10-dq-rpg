@@ -15,7 +15,7 @@
   var DQ_POEM_RPG_DATA = {
     meta: {
       gameId: 'hanlin-6a-l10-dq-rpg',
-      title: '過故人莊勇者傳：詩意探索大冒險',
+      title: '田園詩勇者傳：雙詩探索大冒險',
       subtitle: 'SFC 勇者鬥惡龍風・先探索詩意再打倒魔物！',
       lessonTitle: '翰林六上第十課《過故人莊》× 統整活動四〈認識律詩〉',
       heroName: '孟浩然',
