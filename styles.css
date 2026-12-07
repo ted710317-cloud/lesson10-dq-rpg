@@ -22,7 +22,7 @@
    3. 遊戲主視窗與畫布 (.rpg-stage / .game-viewport)：
       - .game-viewport > canvas.rpg-canvas（image-rendering: pixelated）
       - .title-overlay（開局選單／輸入姓名座號與房號 .title-card / .lobby-form）
-      - .dialog-overlay > .dialog-box（.dialog-speaker + .dialog-text + .dialog-prompt）
+      - .dialog-overlay > .dialog-box（.dialog-speaker + .dialog-text[line-height:1.85] + .dialog-footer > .dialog-controls(.dialog-page-badge + .dialog-speed-btn + .dialog-tts-btn) + .dialog-prompt）
       - .battle-overlay > .battle-scene（.monster-stage + .monster-canvas + .monster-name + .monster-hp-bar + .battle-log-box）
       - .battle-menu-grid > .dq-cmd-btn（作答詠詩 / 對仗破陣 / 詩集錦囊 / 回村撤退）
       - .battle-quiz-panel（.quiz-question + .poem-excerpt + .quiz-options > .dq-option-btn + .explanation-box）
@@ -517,22 +517,25 @@ select {
   border-color: var(--dq-gold-bright);
 }
 
-/* 對話窗覆蓋層（DQ 底部對話窗） */
+/* 對話窗覆蓋層（DQ 底部對話窗：邊玩邊讀慢速閱讀與朗讀控制） */
 .dialog-overlay {
   position: absolute;
   left: 16px;
   right: 16px;
   bottom: 16px;
   z-index: 12;
+  max-height: calc(100% - 32px);
 }
 
 .dialog-box {
-  padding: 14px 18px;
-  min-height: 112px;
+  padding: 16px 20px;
+  min-height: 124px;
+  max-height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .dialog-speaker {
@@ -540,26 +543,118 @@ select {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 2px 10px;
+  padding: 3px 12px;
   border-radius: 6px;
   background: var(--dq-gold);
   color: #141018;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
 }
 
 .dialog-text {
-  font-size: 1.06rem;
-  line-height: 1.7;
+  font-size: 1.08rem;
+  line-height: 1.85;
+  letter-spacing: 0.02em;
   color: var(--dq-border);
 }
 
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(217, 155, 38, 0.3);
+}
+
+.dialog-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dialog-page-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(248, 246, 238, 0.1);
+  border: 1.5px solid rgba(248, 246, 238, 0.38);
+  color: var(--dq-border);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.dialog-speed-btn,
+.dialog-tts-btn {
+  min-height: 44px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dialog-speed-btn {
+  border: 1.5px solid var(--dq-gold);
+  background: rgba(217, 155, 38, 0.16);
+  color: var(--dq-gold-bright);
+}
+
+.dialog-speed-btn:hover {
+  background: rgba(217, 155, 38, 0.28);
+}
+
+.dialog-tts-btn {
+  border: 1.5px solid rgba(100, 194, 209, 0.78);
+  background: rgba(29, 120, 136, 0.28);
+  color: #DDF6FA;
+}
+
+.dialog-tts-btn:hover {
+  background: rgba(29, 120, 136, 0.46);
+}
+
+.dialog-tts-btn.is-speaking,
+.dialog-speed-btn.is-active {
+  border-color: var(--dq-border);
+  background: var(--tang-bamboo);
+  color: #FFFFFF;
+}
+
+.dialog-speed-btn:active,
+.dialog-tts-btn:active {
+  transform: scale(0.96);
+}
+
+.dialog-speed-btn:focus-visible,
+.dialog-tts-btn:focus-visible {
+  outline: 3px solid var(--dq-gold-bright);
+  outline-offset: 2px;
+}
+
 .dialog-prompt {
-  align-self: flex-end;
+  margin-left: auto;
   color: var(--dq-gold-bright);
   font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   animation: dq-blink 0.9s steps(2, start) infinite;
 }
 
@@ -1274,6 +1369,21 @@ select {
 
   .rpg-canvas {
     aspect-ratio: 4 / 3;
+  }
+
+  .dialog-overlay {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-height: calc(100% - 20px);
+  }
+
+  .dialog-box {
+    padding: 12px 14px;
+  }
+
+  .dialog-prompt {
+    white-space: normal;
   }
 }
 

@@ -228,7 +228,9 @@
     wrongCount: 0,
 
     // UI 覆蓋層狀態
-    dialog: null,  // { speaker, lines, index, fullText, shownChars, onComplete }
+    dialog: null,  // { speaker, lines, index, typingDone, typingFinishedAt }
+    dialogSpeed: 'slow', // 'slow' (65ms) | 'normal' (42ms) | 'fast' (20ms)
+    isSpeaking: false,
     battle: null,  // 戰鬥物件
     modalType: null, // null | 'notebook' | 'teacher' | 'qr' | 'victory'
     notebookTab: 'poem', // 'poem' | 'clues' | 'readings'
@@ -830,17 +832,117 @@
     });
   }
 
-  /* ---------- 對話系統（含打字機效果與古音標注） ---------- */
+  /* ---------- 對話系統（邊玩邊讀慢速逐字・標點停頓・400ms防誤跳・語音朗讀） ---------- */
+  const LOCAL_DIALOG_SPEED_KEY = 'lesson10_dq_rpg_dialog_speed_v1';
+  const DIALOG_SPEEDS = {
+    slow:   { key: 'slow',   label: '🐢 細讀', ms: 65 },
+    normal: { key: 'normal', label: '🚶 適中', ms: 42 },
+    fast:   { key: 'fast',   label: '🐇 較快', ms: 20 }
+  };
+  const DIALOG_PAUSE_CHARS = '，。！？；：、」』';
   let dialogTimer = null;
+  let battleLogTimer = null;
+
+  function getDialogSpeedConfig() {
+    return DIALOG_SPEEDS[state.dialogSpeed] || DIALOG_SPEEDS.slow;
+  }
+
+  function updateDialogSpeedButton() {
+    const btn = document.getElementById('dialogSpeedBtn');
+    if (btn) {
+      btn.textContent = getDialogSpeedConfig().label;
+      btn.classList.toggle('is-active', state.dialogSpeed === 'slow');
+    }
+  }
+
+  function stopDialogSpeech() {
+    state.isSpeaking = false;
+    const ttsBtn = document.getElementById('dialogTtsBtn');
+    if (ttsBtn) {
+      ttsBtn.classList.remove('is-speaking');
+      ttsBtn.textContent = '🔊 朗讀';
+    }
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_err) {}
+  }
+
+  function speakCurrentDialogLine() {
+    if (!state.dialog) return;
+    if (!('speechSynthesis' in window)) {
+      showToast('此瀏覽器不支援語音朗讀功能。');
+      return;
+    }
+    if (state.isSpeaking) {
+      stopDialogSpeech();
+      return;
+    }
+    const rawLine = state.dialog.lines[state.dialog.index] || '';
+    const cleanSpeech = rawLine.replace(/（[^）]*）/g, '');
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanSpeech);
+      utter.lang = 'zh-TW';
+      utter.rate = state.dialogSpeed === 'slow' ? 0.84 : (state.dialogSpeed === 'normal' ? 0.96 : 1.1);
+      state.isSpeaking = true;
+      const ttsBtn = document.getElementById('dialogTtsBtn');
+      if (ttsBtn) {
+        ttsBtn.classList.add('is-speaking');
+        ttsBtn.textContent = '⏹ 停止';
+      }
+      utter.onend = function () {
+        stopDialogSpeech();
+      };
+      utter.onerror = function () {
+        stopDialogSpeech();
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (_err) {
+      stopDialogSpeech();
+    }
+  }
+
+  function cycleDialogSpeed() {
+    const order = ['slow', 'normal', 'fast'];
+    const nextIdx = (order.indexOf(state.dialogSpeed) + 1) % order.length;
+    state.dialogSpeed = order[nextIdx];
+    try {
+      localStorage.setItem(LOCAL_DIALOG_SPEED_KEY, state.dialogSpeed);
+    } catch (_err) {}
+    updateDialogSpeedButton();
+    showToast('對話速度已切換為：' + getDialogSpeedConfig().label);
+  }
+
+  function finishCurrentDialogTyping() {
+    if (!state.dialog) return;
+    if (dialogTimer) {
+      clearTimeout(dialogTimer);
+      dialogTimer = null;
+    }
+    const rawLine = state.dialog.lines[state.dialog.index] || '';
+    const total = state.dialog.lines.length;
+    state.dialog.typingDone = true;
+    state.dialog.typingFinishedAt = Date.now();
+    const txtEl = document.getElementById('dialogText');
+    const promptEl = document.getElementById('dialogPrompt');
+    if (txtEl) txtEl.innerHTML = formatAncientHtml(rawLine);
+    if (promptEl) {
+      promptEl.textContent = '▼ 讀完後點擊或按 A 鍵下一句（' + (state.dialog.index + 1) + ' / ' + total + '）';
+    }
+  }
 
   function openDialog(speaker, lines, onComplete) {
+    stopDialogSpeech();
     AudioEngine.playDialog();
     state.dialog = {
       speaker: speaker,
       lines: lines,
       index: 0,
       onComplete: onComplete || null,
-      typingDone: false
+      typingDone: false,
+      typingFinishedAt: 0
     };
     renderCurrentDialogLine();
   }
@@ -849,49 +951,70 @@
     const overlay = document.getElementById('dialogOverlay');
     const spkEl = document.getElementById('dialogSpeaker');
     const txtEl = document.getElementById('dialogText');
+    const pageEl = document.getElementById('dialogPageBadge');
+    const promptEl = document.getElementById('dialogPrompt');
     if (!overlay || !spkEl || !txtEl || !state.dialog) return;
 
+    stopDialogSpeech();
     overlay.classList.remove('hidden');
     spkEl.textContent = state.dialog.speaker;
+    updateDialogSpeedButton();
+
+    const total = state.dialog.lines.length;
+    if (pageEl) {
+      pageEl.textContent = (state.dialog.index + 1) + ' / ' + total;
+    }
+    if (promptEl) {
+      promptEl.textContent = '⏳ 正在顯示…（輕點可顯示全句）';
+    }
+
     const rawLine = state.dialog.lines[state.dialog.index] || '';
+    const chars = Array.from(rawLine);
 
     if (dialogTimer) {
-      clearInterval(dialogTimer);
+      clearTimeout(dialogTimer);
       dialogTimer = null;
     }
 
-    // 逐字顯示純文字，打完後切換成含古音 ruby 標籤的完整 HTML
     let charIdx = 0;
     state.dialog.typingDone = false;
+    state.dialog.typingFinishedAt = 0;
     txtEl.textContent = '';
-    dialogTimer = setInterval(function () {
-      charIdx += 2;
-      if (charIdx >= rawLine.length) {
-        clearInterval(dialogTimer);
-        dialogTimer = null;
-        if (state.dialog) {
-          state.dialog.typingDone = true;
-          txtEl.innerHTML = formatAncientHtml(rawLine);
-        }
-      } else {
-        txtEl.textContent = rawLine.slice(0, charIdx);
+
+    function stepNextChar() {
+      if (!state.dialog || state.dialog.typingDone) return;
+      charIdx += 1;
+      if (charIdx >= chars.length) {
+        finishCurrentDialogTyping();
+        return;
       }
-    }, 22);
+      const ch = chars[charIdx - 1];
+      txtEl.textContent = chars.slice(0, charIdx).join('');
+      const baseMs = getDialogSpeedConfig().ms;
+      const pauseMs = DIALOG_PAUSE_CHARS.indexOf(ch) !== -1 ? 150 : 0;
+      dialogTimer = setTimeout(stepNextChar, baseMs + pauseMs);
+    }
+
+    if (chars.length === 0) {
+      finishCurrentDialogTyping();
+    } else {
+      dialogTimer = setTimeout(stepNextChar, getDialogSpeedConfig().ms);
+    }
   }
 
   function advanceDialog() {
     if (!state.dialog) return;
     if (!state.dialog.typingDone) {
-      if (dialogTimer) {
-        clearInterval(dialogTimer);
-        dialogTimer = null;
-      }
-      state.dialog.typingDone = true;
-      const txtEl = document.getElementById('dialogText');
-      if (txtEl) txtEl.innerHTML = formatAncientHtml(state.dialog.lines[state.dialog.index] || '');
+      finishCurrentDialogTyping();
       return;
     }
 
+    // 400ms 防誤觸保護：避免剛打完字瞬間連點把這句跳掉沒看到
+    if (Date.now() - (state.dialog.typingFinishedAt || 0) < 400) {
+      return;
+    }
+
+    stopDialogSpeech();
     AudioEngine.playCursor();
     if (state.dialog.index < state.dialog.lines.length - 1) {
       state.dialog.index += 1;
@@ -1038,8 +1161,36 @@
         '<div class="monster-hp-bar"><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
         '<canvas id="battleMonsterCanvas" class="monster-canvas' + (b.hitAnim ? ' is-hit' : '') + '" width="128" height="128"></canvas>' +
       '</div>' +
-      '<div class="battle-log-box dq-window">' + formatAncientHtml(b.logText) + '</div>' +
+      '<div class="battle-log-box dq-window" id="battleLogBox">' + formatAncientHtml(b.logText) + '</div>' +
       bodyHtml;
+
+    // 戰況提示溫和逐字呈現（不阻塞下方指令與按鈕點擊）
+    const logBox = document.getElementById('battleLogBox');
+    if (logBox && b.lastAnimatedLog !== b.logText) {
+      b.lastAnimatedLog = b.logText;
+      if (battleLogTimer) {
+        clearTimeout(battleLogTimer);
+        battleLogTimer = null;
+      }
+      const logChars = Array.from(b.logText || '');
+      let lIdx = 0;
+      const logStepMs = Math.min(40, getDialogSpeedConfig().ms);
+      logBox.textContent = '';
+      function stepBattleLog() {
+        if (!state.battle || state.battle.logText !== b.logText) return;
+        lIdx += 1;
+        if (lIdx >= logChars.length) {
+          battleLogTimer = null;
+          logBox.innerHTML = formatAncientHtml(b.logText);
+          return;
+        }
+        logBox.textContent = logChars.slice(0, lIdx).join('');
+        battleLogTimer = setTimeout(stepBattleLog, logStepMs);
+      }
+      if (logChars.length > 0) {
+        battleLogTimer = setTimeout(stepBattleLog, logStepMs);
+      }
+    }
 
     // 繪製放大的點陣怪物立繪
     const mCanvas = document.getElementById('battleMonsterCanvas');
@@ -1851,11 +2002,26 @@
       });
     }
 
-    // 對話框點擊推進
+    // 對話框點擊推進（控制按鈕除外）
     const dialogBox = document.getElementById('dialogBox');
     if (dialogBox) {
-      dialogBox.addEventListener('click', function () {
+      dialogBox.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest('.dialog-controls')) return;
         advanceDialog();
+      });
+    }
+    const dialogSpeedBtn = document.getElementById('dialogSpeedBtn');
+    if (dialogSpeedBtn) {
+      dialogSpeedBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        cycleDialogSpeed();
+      });
+    }
+    const dialogTtsBtn = document.getElementById('dialogTtsBtn');
+    if (dialogTtsBtn) {
+      dialogTtsBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        speakCurrentDialogLine();
       });
     }
 
@@ -2003,6 +2169,12 @@
     }
 
     state.clientId = getOrCreateClientId();
+    try {
+      const savedSpeed = localStorage.getItem(LOCAL_DIALOG_SPEED_KEY);
+      if (savedSpeed && DIALOG_SPEEDS[savedSpeed]) {
+        state.dialogSpeed = savedSpeed;
+      }
+    } catch (_err) {}
     buildPixelCache();
     buildWorldMap();
 
