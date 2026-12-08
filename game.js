@@ -2075,7 +2075,7 @@
     const content = document.getElementById('modalContent');
     if (!backdrop || !dialog || !content || !state.modalType) return;
 
-    dialog.classList.remove('notebook-modal', 'teacher-modal', 'qr-modal');
+    dialog.classList.remove('notebook-modal', 'teacher-modal', 'qr-modal', 'victory-modal');
 
     if (state.modalType === 'notebook') {
       dialog.classList.add('notebook-modal');
@@ -2234,29 +2234,41 @@
         '<button type="button" class="dq-btn" id="backToTeacherFromQrBtn">← 返回教師速度榜</button>' +
       '</div>';
     } else if (state.modalType === 'victory') {
-      dialog.classList.add('notebook-modal');
+      dialog.classList.add('notebook-modal', 'victory-modal');
       const ranks = (state.data.ending && state.data.ending.speedRanks) || [];
       const rankObj = ranks.find(function (r) { return state.elapsedSec <= r.maxSeconds; }) || ranks[ranks.length - 1] || { rankTitle: '🌟 詩意勇者', comment: '成功破關！' };
       const fullLines = (state.data.ending && state.data.ending.fullPoem && state.data.ending.fullPoem.lines) || [];
       const compSummary = (state.data.ending && state.data.ending.comparisonSummary) || [];
       const players = getSortedPlayersList();
       const myRank = players.findIndex(function (p) { return p.playerId === state.clientId; }) + 1;
+      const isGrandClear = state.chapter === 2;
+      const heroLabel = escapeHtml(state.seatOrGroup || '勇者') + (state.playerName ? ' · ' + escapeHtml(state.playerName) : '');
+      const clearTimeStr = formatTime(state.elapsedSec);
+      const trophySvg = buildVictoryTrophySvg(isGrandClear, myRank);
 
       if (state.chapter === 1) {
         content.innerHTML = '<div class="modal-header">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">🎉 第一大關破關！（用時 ' + formatTime(state.elapsedSec) + '）</h2>' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">🎉 第一大關破關！《過故人莊》凱旋</h2>' +
           '<button type="button" class="dq-btn" id="closeModalBtn">繼續逛地圖</button>' +
         '</div>' +
-        '<div class="dq-window" style="padding:14px 16px;margin-bottom:14px;border-color:var(--dq-gold);">' +
-          '<div style="font-size:1.2rem;font-weight:800;color:var(--dq-gold-bright);margin-bottom:6px;">' + escapeHtml(rankObj.rankTitle) + '</div>' +
-          '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;">' +
-            '<span class="time-badge">🏁 第 1 關用時：' + formatTime(state.elapsedSec) + '</span>' +
-            '<span class="zone-pill">⭐ 得分：' + computeScore() + ' / 100 分</span>' +
-            (myRank > 0 ? '<span class="zone-pill">🥇 目前速度榜第 ' + myRank + ' 名</span>' : '') +
+        '<div class="victory-hero-card">' +
+          '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
+          '<div class="victory-trophy-stage">' + trophySvg + '</div>' +
+          '<div class="victory-player-banner">🎖️ 勇者：' + heroLabel + '</div>' +
+          '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
+          '<div class="victory-time-box">' +
+            '<span class="victory-time-label">🏁 第一大關破關時間</span>' +
+            '<span class="victory-time-digits">' + clearTimeStr + '</span>' +
           '</div>' +
-          '<p style="margin:0 0 12px;">' + escapeHtml(rankObj.comment) + '</p>' +
-          '<div style="display:flex;justify-content:center;">' +
+          '<div class="victory-metrics-row">' +
+            '<span class="zone-pill">⭐ 第 1 關得分：' + computeScore() + ' / 100 分</span>' +
+            (myRank > 0 ? '<span class="zone-pill">🥇 速度榜第 ' + myRank + ' 名</span>' : '') +
+          '</div>' +
+          '<p style="margin:2px 0 4px;font-size:0.92rem;color:rgba(248,246,238,0.9);">' + escapeHtml(rankObj.comment) + '</p>' +
+          '<div class="victory-actions-row">' +
             '<button type="button" class="dq-btn dq-btn-primary" id="enterChapter2Btn" style="font-size:1.05rem;padding:12px 20px;">⛵ 勇闖第二大關：杜甫《江村》</button>' +
+            '<button type="button" class="dq-btn dq-btn-gold" id="openTeacherBtnFromVictory">👩‍🏫 全班速度榜</button>' +
+            '<button type="button" class="dq-btn" id="downloadVictoryCardBtn">📥 下載獎盃戰績圖</button>' +
           '</div>' +
         '</div>' +
         '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">📜 《過故人莊》全詩與古音總複習</h3>' +
@@ -2267,25 +2279,32 @@
               '<div style="font-family:var(--font-sans);font-size:0.86rem;font-weight:600;color:#43505C;">' + escapeHtml(l.translation) + '</div>' +
             '</div>';
           }).join('') +
-        '</div>' +
-        '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
-          '<button type="button" class="dq-btn dq-btn-gold" id="openTeacherBtnFromVictory">👩‍🏫 查看全班破關速度榜</button>' +
         '</div>';
       } else {
         content.innerHTML = '<div class="modal-header">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">🏆 ' + escapeHtml((state.data.ending && state.data.ending.title) || '雙律全破：盛唐田園與江村詩聖！') + '</h2>' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">🏆 ' + escapeHtml((state.data.ending && state.data.ending.title) || '雙律全破：田園詩勇者最高榮譽！') + '</h2>' +
           '<button type="button" class="dq-btn" id="closeModalBtn">繼續逛地圖</button>' +
         '</div>' +
-        '<div class="dq-window" style="padding:14px 16px;margin-bottom:14px;border-color:var(--dq-gold);">' +
-          '<div style="font-size:1.2rem;font-weight:800;color:var(--dq-gold-bright);margin-bottom:6px;">' + escapeHtml(rankObj.rankTitle) + '</div>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
-            '<span class="time-badge">🏁 總用時：' + formatTime(state.elapsedSec) + '</span>' +
-            (state.stage1ElapsedSec > 0 ? '<span class="zone-pill">🌿 第 1 關：' + formatTime(state.stage1ElapsedSec) + '</span>' : '') +
-            '<span class="zone-pill">⛵ 第 2 關：' + formatTime(state.stage2ElapsedSec) + '</span>' +
-            '<span class="zone-pill">⭐ 第 2 關得分：' + computeScore() + ' / 100 分</span>' +
-            (myRank > 0 ? '<span class="zone-pill">🥇 目前速度榜第 ' + myRank + ' 名</span>' : '') +
+        '<div class="victory-hero-card">' +
+          '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
+          '<div class="victory-trophy-stage">' + trophySvg + '</div>' +
+          '<div class="victory-player-banner">👑 勇者：' + heroLabel + '</div>' +
+          '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
+          '<div class="victory-time-box">' +
+            '<span class="victory-time-label">🏁 最終破關總時間</span>' +
+            '<span class="victory-time-digits">' + clearTimeStr + '</span>' +
           '</div>' +
-          '<p style="margin:0;">' + escapeHtml(rankObj.comment) + '</p>' +
+          '<div class="victory-metrics-row">' +
+            (state.stage1ElapsedSec > 0 ? '<span class="zone-pill">🌿 第 1 關：' + formatTime(state.stage1ElapsedSec) + '</span>' : '') +
+            '<span class="zone-pill">⛵ 第 2 關：' + formatTime(state.stage2ElapsedSec || state.elapsedSec) + '</span>' +
+            '<span class="zone-pill">⭐ 得分：' + computeScore() + ' / 100 分</span>' +
+            (myRank > 0 ? '<span class="zone-pill">🥇 雙關速度榜第 ' + myRank + ' 名</span>' : '') +
+          '</div>' +
+          '<p style="margin:2px 0 4px;font-size:0.92rem;color:rgba(248,246,238,0.9);">' + escapeHtml(rankObj.comment) + '</p>' +
+          '<div class="victory-actions-row">' +
+            '<button type="button" class="dq-btn dq-btn-gold" id="openTeacherBtnFromVictory">👩‍🏫 查看全班雙關速度榜</button>' +
+            '<button type="button" class="dq-btn dq-btn-primary" id="downloadVictoryCardBtn">📥 下載冠軍獎盃戰績圖</button>' +
+          '</div>' +
         '</div>' +
         '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">📊 《過故人莊》×《江村》雙律比較總表</h3>' +
         '<div class="poem-progress-lines">' +
@@ -2296,14 +2315,134 @@
               '<div style="font-family:var(--font-sans);font-size:0.86rem;">⛵ ' + escapeHtml(row.poem2) + '</div>' +
             '</div>';
           }).join('') +
-        '</div>' +
-        '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
-          '<button type="button" class="dq-btn dq-btn-gold" id="openTeacherBtnFromVictory">👩‍🏫 查看全班雙關速度榜</button>' +
         '</div>';
       }
     }
 
     backdrop.classList.remove('hidden');
+  }
+
+  function buildVictoryTrophySvg(isGrandClear, rankNum) {
+    const plaqueText = isGrandClear ? (rankNum > 0 ? ('第 ' + rankNum + ' 名') : '雙律全破') : 'CH.1 CLEAR';
+    const gemColor = isGrandClear ? '#22D3EE' : '#F43F5E';
+    const wingVisible = isGrandClear
+      ? '<path d="M52,58 C34,42 18,32 10,22 C20,38 30,48 44,56 C24,48 12,42 6,36 C18,52 34,60 52,62 Z" fill="#FF4D79" opacity="0.9"/>' +
+        '<path d="M108,58 C126,42 142,32 150,22 C140,38 130,48 116,56 C136,48 148,42 154,36 C142,52 126,60 108,62 Z" fill="#22B8CF" opacity="0.9"/>'
+      : '';
+    return '<svg class="victory-trophy-svg" viewBox="0 0 160 150" role="img" aria-label="破關榮耀獎盃">' +
+      '<defs>' +
+        '<linearGradient id="trophyGold" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="#FFFBEB"/>' +
+          '<stop offset="32%" stop-color="#F6D265"/>' +
+          '<stop offset="70%" stop-color="#D99B26"/>' +
+          '<stop offset="100%" stop-color="#8F5B10"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="trophyShade" x1="0%" y1="0%" x2="100%" y2="0%">' +
+          '<stop offset="0%" stop-color="#FDE68A"/>' +
+          '<stop offset="50%" stop-color="#D99B26"/>' +
+          '<stop offset="100%" stop-color="#78350F"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      wingVisible +
+      '<!-- 獎盃雙耳握把 -->' +
+      '<path d="M48,34 C28,34 24,58 38,68 C44,72 52,72 56,68" fill="none" stroke="url(#trophyGold)" stroke-width="6.5" stroke-linecap="round"/>' +
+      '<path d="M112,34 C132,34 136,58 122,68 C116,72 108,72 104,68" fill="none" stroke="url(#trophyGold)" stroke-width="6.5" stroke-linecap="round"/>' +
+      '<!-- 獎盃主杯體與頂冠 -->' +
+      '<path d="M46,24 L114,24 L108,64 C105,82 94,92 80,94 C66,92 55,82 52,64 Z" fill="url(#trophyGold)" stroke="#FFFBEB" stroke-width="2"/>' +
+      '<ellipse cx="80" cy="24" rx="34" ry="7" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>' +
+      '<ellipse cx="80" cy="24" rx="26" ry="4" fill="#92400E" opacity="0.55"/>' +
+      '<!-- 高光弧線與中央寶石詩徽 -->' +
+      '<path d="M56,36 C58,54 62,72 68,82" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.65"/>' +
+      '<circle cx="80" cy="56" r="13" fill="#141923" stroke="#FFFBEB" stroke-width="2"/>' +
+      '<circle cx="80" cy="56" r="9.5" fill="' + gemColor + '" opacity="0.85"/>' +
+      '<text x="80" y="60.5" text-anchor="middle" font-family="\'Noto Serif TC\', serif" font-weight="900" font-size="11.5" fill="#FFFFFF">詩</text>' +
+      '<!-- 盃柱與階梯底座 -->' +
+      '<rect x="73" y="92" width="14" height="18" rx="3" fill="url(#trophyShade)"/>' +
+      '<ellipse cx="80" cy="110" rx="20" ry="5" fill="url(#trophyGold)"/>' +
+      '<rect x="44" y="114" width="72" height="24" rx="4" fill="#1E293B" stroke="#F6D265" stroke-width="2"/>' +
+      '<rect x="52" y="119" width="56" height="14" rx="2.5" fill="#D99B26"/>' +
+      '<text x="80" y="129.5" text-anchor="middle" font-family="\'Noto Sans TC\', sans-serif" font-weight="900" font-size="9.5" fill="#141018">' + escapeHtml(plaqueText) + '</text>' +
+      '<!-- 四角閃爍星芒 -->' +
+      '<g class="victory-sparkle-star" fill="#FEF08A">' +
+        '<polygon points="24,20 26,26 32,28 26,30 24,36 22,30 16,28 22,26"/>' +
+        '<polygon points="136,16 138,21 143,23 138,25 136,30 134,25 129,23 134,21"/>' +
+        '<polygon points="134,88 136,92 140,94 136,96 134,100 132,96 128,94 132,92"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  function downloadVictoryTrophyPng() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 500;
+      const g = c.getContext('2d');
+      const bg = g.createRadialGradient(400, 180, 30, 400, 240, 460);
+      bg.addColorStop(0, '#28364A');
+      bg.addColorStop(1, '#0B0E14');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 800, 500);
+      g.strokeStyle = '#F6D265';
+      g.lineWidth = 6;
+      g.strokeRect(18, 18, 764, 464);
+      g.strokeStyle = 'rgba(248, 246, 238, 0.75)';
+      g.lineWidth = 2;
+      g.strokeRect(28, 28, 744, 444);
+
+      g.textAlign = 'center';
+      g.fillStyle = '#F6D265';
+      g.font = 'bold 34px "Noto Serif TC", serif';
+      g.fillText(state.chapter === 2 ? '🏆 田園詩勇者傳 I & II — 雙律全破獎盃 🏆' : '🎉 田園詩勇者傳 — 第一大關破關獎盃 🎉', 400, 92);
+
+      // 簡易金盃繪製
+      g.fillStyle = '#F6D265';
+      g.beginPath();
+      g.moveTo(340, 126); g.lineTo(460, 126); g.lineTo(446, 198);
+      g.quadraticCurveTo(436, 236, 400, 242);
+      g.quadraticCurveTo(364, 236, 354, 198);
+      g.closePath(); g.fill();
+      g.fillRect(388, 240, 24, 30);
+      g.fillStyle = '#1E293B';
+      g.fillRect(344, 270, 112, 30);
+      g.strokeStyle = '#F6D265'; g.lineWidth = 3;
+      g.strokeRect(344, 270, 112, 30);
+      g.fillStyle = '#F6D265';
+      g.font = 'bold 16px "Noto Sans TC", sans-serif';
+      g.fillText('POEM CHAMPION', 400, 291);
+
+      const heroStr = (state.seatOrGroup || '勇者') + (state.playerName ? ' · ' + state.playerName : '');
+      g.fillStyle = '#FAF6EE';
+      g.font = 'bold 26px "Noto Sans TC", sans-serif';
+      g.fillText('勇者：' + heroStr, 400, 344);
+
+      g.fillStyle = '#4CD97B';
+      g.font = 'bold 42px monospace';
+      g.fillText('🏁 破關時間：' + formatTime(state.elapsedSec), 400, 400);
+
+      g.fillStyle = 'rgba(248,246,238,0.82)';
+      g.font = 'bold 18px "Noto Sans TC", sans-serif';
+      const detail = state.chapter === 2 && state.stage1ElapsedSec > 0
+        ? ('第 1 關 ' + formatTime(state.stage1ElapsedSec) + '  |  第 2 關 ' + formatTime(state.stage2ElapsedSec) + '  |  得分 ' + computeScore() + ' / 100 分')
+        : ('教室代碼 ' + state.roomCode + '  |  得分 ' + computeScore() + ' / 100 分');
+      g.fillText(detail, 400, 440);
+
+      // 朕製方章
+      g.fillStyle = '#C9241B';
+      g.fillRect(700, 396, 54, 54);
+      g.strokeStyle = '#FAF6EE'; g.lineWidth = 2;
+      g.strokeRect(700, 396, 54, 54);
+      g.fillStyle = '#FAF6EE'; g.font = 'bold 20px "Noto Serif TC", serif';
+      g.fillText('朕', 727, 420);
+      g.fillText('製', 727, 443);
+
+      const link = document.createElement('a');
+      link.download = '田園詩勇者傳_破關獎盃_' + formatTime(state.elapsedSec).replace(':', 'm') + 's.png';
+      link.href = c.toDataURL('image/png');
+      link.click();
+      showToast('📥 已下載破關獎盃戰績圖！');
+    } catch (_err) {
+      showToast('請直接截圖保存獎盃戰績！');
+    }
   }
 
   function buildJoinUrl() {
@@ -3114,6 +3253,10 @@
       }
       if (target.id === 'enterChapter2Btn') {
         enterChapter(2, { isPreview: false });
+        return;
+      }
+      if (target.id === 'downloadVictoryCardBtn') {
+        downloadVictoryTrophyPng();
         return;
       }
       if (target.id === 'battleCloseBtn') {
