@@ -99,7 +99,7 @@
         <!-- 主遊戲畫面容器 -->
         <main class="rpg-stage">
           <div class="game-viewport">
-            <canvas id="gameCanvas" class="rpg-canvas" width="640" height="400" aria-label="過故人莊 RPG 像素探索地圖"></canvas>
+            <canvas id="gameCanvas" class="rpg-canvas" width="1280" height="800" aria-label="田園詩勇者傳 HD-2D 探索地圖"></canvas>
 
             <!-- 開局 DQ I & II HD-2D 風格封面首頁覆蓋層 -->
             <div class="title-overlay" id="titleOverlay">
@@ -262,7 +262,7 @@
                       <div class="hero-picker-grid">
                         <button type="button" class="hero-card is-selected" data-hero-choice="poet" role="radio" aria-checked="true">
                           <span class="hero-thumb-box">
-                            <canvas id="heroPreviewPoet" class="hero-thumb-canvas" width="32" height="32" aria-hidden="true"></canvas>
+                            <img id="heroPreviewPoetImg" src="./assets/hero-meng-portrait.png" alt="唐代詩人原版勇者" class="hero-thumb-img">
                           </span>
                           <span class="hero-card-meta">
                             <strong class="hero-card-title">唐代詩人原版</strong>
@@ -315,8 +315,15 @@
             <!-- 地圖對話窗覆蓋層 -->
             <div class="dialog-overlay hidden" id="dialogOverlay" role="region" aria-live="polite">
               <div class="dialog-box dq-window" id="dialogBox">
-                <div class="dialog-speaker" id="dialogSpeaker">NPC</div>
-                <div class="dialog-text" id="dialogText"></div>
+                <div class="dialog-main-row">
+                  <div class="dialog-portrait-wrap hidden" id="dialogPortraitWrap">
+                    <img id="dialogPortraitImg" class="dialog-portrait-img" src="" alt="" />
+                  </div>
+                  <div class="dialog-content-col">
+                    <div class="dialog-speaker" id="dialogSpeaker">NPC</div>
+                    <div class="dialog-text" id="dialogText"></div>
+                  </div>
+                </div>
                 <div class="dialog-footer">
                   <div class="dialog-controls">
                     <span class="dialog-page-badge" id="dialogPageBadge">1 / 1</span>

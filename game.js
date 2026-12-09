@@ -33,9 +33,9 @@
   const MAP_W = 42;
   const MAP_H = 26;
   const SRC_TILE = 16;
-  const DRAW_TILE = 32; // 2x crisp pixel scaling on 640x400 canvas (20 x 12.5 tiles visible)
-  const CANVAS_W = 640;
-  const CANVAS_H = 400;
+  const DRAW_TILE = 64; // 4x HD-2D 畫布縮放（1280x800，維持 20 x 12.5 格視野，地圖維持銳利像素、人物高精度渲染）
+  const CANVAS_W = 1280;
+  const CANVAS_H = 800;
   const STEP_DURATION_MS = 165;
   const GRASS_ENCOUNTER_STEPS = 12;
 
@@ -415,6 +415,7 @@
     data: null,
     art: null,
     sprites: { tiles: {}, meng: {}, dufu: {}, zhen: {}, npcs: {}, monsters: {} },
+    hd: { heroPortraits: {}, heroSprites: {}, npcPortraits: {}, npcSprites: {}, monsterPortraits: {}, monsterSprites: {}, fallbackPortraitUrls: {} },
 
     // 玩家身分與教室連線
     clientId: '',
@@ -506,13 +507,25 @@
     });
   }
 
+  function getActiveHeroKey() {
+    if (state.heroId === 'zhen') return 'zhen';
+    return state.chapter === 2 ? 'dufu' : 'meng';
+  }
+
+  function getActiveHeroPortraitSrc() {
+    const k = getActiveHeroKey();
+    if (k === 'zhen') return './assets/hero-zhen-portrait.png';
+    return k === 'dufu' ? './assets/hero-dufu-portrait.png' : './assets/hero-meng-portrait.png';
+  }
+
   function renderHeroPickerPreviews() {
-    const poetCanvas = document.getElementById('heroPreviewPoet');
-    if (poetCanvas && state.sprites.meng && state.sprites.meng.down && state.sprites.meng.down[0]) {
-      const ctx = poetCanvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, poetCanvas.width, poetCanvas.height);
-      ctx.drawImage(state.sprites.meng.down[0], 0, 0, poetCanvas.width, poetCanvas.height);
+    const poetImg = document.getElementById('heroPreviewPoetImg');
+    if (poetImg) {
+      const targetSrc = state.chapter === 2 ? './assets/hero-dufu-portrait.png' : './assets/hero-meng-portrait.png';
+      if (poetImg.getAttribute('src') !== targetSrc) {
+        poetImg.setAttribute('src', targetSrc);
+      }
+      poetImg.alt = state.chapter === 2 ? '唐代詩人杜甫勇者立繪' : '唐代詩人孟浩然勇者立繪';
     }
   }
 
@@ -604,41 +617,157 @@
     return c;
   }
 
+  function epxScale2xOnce(srcCanvas) {
+    if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return srcCanvas;
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    const sCtx = srcCanvas.getContext('2d');
+    const srcData = sCtx.getImageData(0, 0, w, h).data;
+    const out = document.createElement('canvas');
+    out.width = w * 2;
+    out.height = h * 2;
+    const oCtx = out.getContext('2d');
+    const dstImg = oCtx.createImageData(w * 2, h * 2);
+    const dst = dstImg.data;
+
+    function getIdx(x, y) {
+      const cx = Math.max(0, Math.min(w - 1, x));
+      const cy = Math.max(0, Math.min(h - 1, y));
+      return (cy * w + cx) * 4;
+    }
+
+    function sameColor(i1, i2) {
+      return srcData[i1] === srcData[i2] &&
+        srcData[i1 + 1] === srcData[i2 + 1] &&
+        srcData[i1 + 2] === srcData[i2 + 2] &&
+        srcData[i1 + 3] === srcData[i2 + 3];
+    }
+
+    function setDst(dx, dy, srcIdx) {
+      const di = (dy * (w * 2) + dx) * 4;
+      dst[di] = srcData[srcIdx];
+      dst[di + 1] = srcData[srcIdx + 1];
+      dst[di + 2] = srcData[srcIdx + 2];
+      dst[di + 3] = srcData[srcIdx + 3];
+    }
+
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const P = getIdx(x, y);
+        const A = getIdx(x, y - 1);
+        const B = getIdx(x + 1, y);
+        const C = getIdx(x - 1, y);
+        const D = getIdx(x, y + 1);
+        let p1 = P;
+        let p2 = P;
+        let p3 = P;
+        let p4 = P;
+        if (!sameColor(C, B) && !sameColor(A, D)) {
+          if (sameColor(C, A)) p1 = A;
+          if (sameColor(A, B)) p2 = B;
+          if (sameColor(D, C)) p3 = C;
+          if (sameColor(B, D)) p4 = D;
+        }
+        setDst(x * 2, y * 2, p1);
+        setDst(x * 2 + 1, y * 2, p2);
+        setDst(x * 2, y * 2 + 1, p3);
+        setDst(x * 2 + 1, y * 2 + 1, p4);
+      }
+    }
+    oCtx.putImageData(dstImg, 0, 0);
+    return out;
+  }
+
+  function epxUpscaleCanvas(srcCanvas, passes) {
+    let cur = srcCanvas;
+    const count = Math.max(1, passes || 2);
+    for (let i = 0; i < count; i += 1) {
+      cur = epxScale2xOnce(cur);
+    }
+    return cur;
+  }
+
+  function preloadSingleHdImage(src, onLoaded) {
+    const img = new Image();
+    img.onload = function () {
+      if (typeof onLoaded === 'function') onLoaded(img);
+    };
+    img.src = src;
+  }
+
+  function preloadHdAssets() {
+    // 僅載入 assets/ 目錄中已部署的高解析角色與精靈資產，避免無效請求產生 404
+    const heroKeys = ['meng', 'dufu', 'zhen'];
+    const dirs = ['down', 'up', 'left', 'right'];
+    heroKeys.forEach(function (hk) {
+      state.hd.heroSprites[hk] = state.hd.heroSprites[hk] || {};
+      preloadSingleHdImage('./assets/hero-' + hk + '-portrait.png', function (img) {
+        state.hd.heroPortraits[hk] = img;
+        if (state.dialog) updateDialogPortrait();
+      });
+      dirs.forEach(function (dir) {
+        preloadSingleHdImage('./assets/sprites/hero-' + hk + '-' + dir + '.png', function (img) {
+          state.hd.heroSprites[hk][dir] = img;
+        });
+      });
+    });
+
+    const hdNpcFiles = {
+      npc_herdboy: 'npc-herdboy.png',
+      npc_farmer: 'npc-farmer.png',
+      npc_wife: 'npc-wife.png'
+    };
+    Object.keys(hdNpcFiles).forEach(function (k) {
+      const fname = hdNpcFiles[k];
+      preloadSingleHdImage('./assets/' + fname, function (img) {
+        state.hd.npcPortraits[k] = img;
+        if (state.dialog) updateDialogPortrait();
+      });
+      preloadSingleHdImage('./assets/sprites/' + fname, function (img) {
+        state.hd.npcSprites[k] = img;
+      });
+    });
+  }
+
   function buildPixelCache() {
     const pa = state.art;
     if (!pa) return;
     const pal = pa.palette || {};
+    // 地圖與背景地磚保持純淨 16x16 原汁原味像素畫風
     Object.keys(pa.tiles || {}).forEach(function (k) {
       state.sprites.tiles[k] = matrixToCanvas(pa.tiles[k], pal);
     });
     const meng = (pa.sprites && pa.sprites.meng) || {};
     ['down', 'up', 'left', 'right'].forEach(function (dir) {
       state.sprites.meng[dir] = (meng[dir] || []).map(function (mat) {
-        return matrixToCanvas(mat, pal);
+        return epxUpscaleCanvas(matrixToCanvas(mat, pal), 2);
       });
     });
     state.sprites.dufu = {};
     const dufu = (pa.sprites && pa.sprites.dufu) || {};
     ['down', 'up', 'left', 'right'].forEach(function (dir) {
       state.sprites.dufu[dir] = (dufu[dir] || []).map(function (mat) {
-        return matrixToCanvas(mat, pal);
+        return epxUpscaleCanvas(matrixToCanvas(mat, pal), 2);
       });
     });
     state.sprites.zhen = {};
     const zhen = (pa.sprites && pa.sprites.zhen) || {};
     ['down', 'up', 'left', 'right'].forEach(function (dir) {
       state.sprites.zhen[dir] = (zhen[dir] || []).map(function (mat) {
-        return matrixToCanvas(mat, pal);
+        return epxUpscaleCanvas(matrixToCanvas(mat, pal), 2);
       });
     });
     renderHeroPickerPreviews();
     ['npc_guard', 'npc_herdboy', 'npc_farmer', 'npc_friend', 'npc_wife', 'npc_child', 'npc_supplier'].forEach(function (k) {
       if (pa.sprites && pa.sprites[k]) {
-        state.sprites.npcs[k] = matrixToCanvas(pa.sprites[k], pal);
+        const hq = epxUpscaleCanvas(matrixToCanvas(pa.sprites[k], pal), 3);
+        state.sprites.npcs[k] = hq;
+        try { state.hd.fallbackPortraitUrls[k] = hq.toDataURL('image/png'); } catch (_e) {}
       }
     });
     Object.keys(pa.monsters || {}).forEach(function (k) {
-      state.sprites.monsters[k] = matrixToCanvas(pa.monsters[k], pal);
+      const passes = (k === 'boss_chrysanthemum' || k === 'boss_jiangcun') ? 2 : 3;
+      state.sprites.monsters[k] = epxUpscaleCanvas(matrixToCanvas(pa.monsters[k], pal), passes);
     });
   }
 
@@ -1142,14 +1271,38 @@
       }
     }
 
-    // 2. 繪製閃光線索與 NPC
+    // 2. 繪製閃光線索與高清 NPC
+    function drawEntityWithShadow(img, dx, dy, dw, dh, shadowYOffset, shadowRx, tiltRad) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 12, 20, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(dx + dw / 2, shadowYOffset, shadowRx, Math.max(5, Math.round(shadowRx * 0.36)), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (tiltRad) {
+        ctx.translate(dx + dw / 2, dy + dh);
+        ctx.rotate(tiltRad);
+        ctx.drawImage(img, -dw / 2, -dh, dw, dh);
+      } else {
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+      ctx.restore();
+      ctx.imageSmoothingEnabled = false;
+    }
+
     state.interactables.forEach(function (it) {
       const sx = Math.round((it.x - camX) * DRAW_TILE);
       const sy = Math.round((it.y - camY) * DRAW_TILE);
       if (sx < -DRAW_TILE || sx > CANVAS_W || sy < -DRAW_TILE || sy > CANVAS_H) return;
 
-      if (it.spriteKey && state.sprites.npcs[it.spriteKey]) {
-        ctx.drawImage(state.sprites.npcs[it.spriteKey], sx, sy, DRAW_TILE, DRAW_TILE);
+      const npcImg = it.spriteKey && (state.hd.npcSprites[it.spriteKey] || state.sprites.npcs[it.spriteKey]);
+      if (npcImg) {
+        const isHdNpc = !!(it.spriteKey && state.hd.npcSprites[it.spriteKey]);
+        const drawSize = isHdNpc ? Math.round(DRAW_TILE * 1.24) : Math.round(DRAW_TILE * 1.06);
+        const nx = Math.round(sx + (DRAW_TILE - drawSize) / 2);
+        const ny = Math.round(sy + (DRAW_TILE - drawSize) + (isHdNpc ? 2 : 0));
+        drawEntityWithShadow(npcImg, nx, ny, drawSize, drawSize, sy + DRAW_TILE - 4, Math.round(DRAW_TILE * 0.3), 0);
       }
 
       // 尚未收集的線索或破關後的老友顯示閃光提示
@@ -1157,7 +1310,7 @@
       const needSparkle = (it.clueId && !state.cluesFound[it.clueId]) ||
         (it.isFriend && state.monstersDefeated[finalBossId] && state.status !== 'cleared');
       if (needSparkle && state.sprites.tiles.sparkle) {
-        const bobY = sparklePhase ? -3 : 0;
+        const bobY = sparklePhase ? -6 : 0;
         ctx.drawImage(state.sprites.tiles.sparkle, sx, sy + bobY, DRAW_TILE, DRAW_TILE);
       }
     });
@@ -1169,35 +1322,41 @@
       const sy = Math.round((mm.y - camY) * DRAW_TILE);
       if (sx < -DRAW_TILE * 2 || sx > CANVAS_W || sy < -DRAW_TILE * 2 || sy > CANVAS_H) return;
 
-      const mImg = state.sprites.monsters[mm.monsterId];
+      const mImg = state.hd.monsterSprites[mm.monsterId] || state.sprites.monsters[mm.monsterId];
       if (mImg) {
         const isBossSprite = mm.monsterId === 'boss_chrysanthemum' || mm.monsterId === 'boss_jiangcun';
-        const drawSize = isBossSprite ? DRAW_TILE * 1.4 : DRAW_TILE * 1.1;
+        const drawSize = isBossSprite ? Math.round(DRAW_TILE * 1.44) : Math.round(DRAW_TILE * 1.15);
         const offset = (DRAW_TILE - drawSize) / 2;
-        const bob = sparklePhase ? 0 : -2;
-        ctx.drawImage(mImg, sx + offset, sy + offset + bob, drawSize, drawSize);
+        const bob = sparklePhase ? 0 : -4;
+        drawEntityWithShadow(mImg, Math.round(sx + offset), Math.round(sy + offset + bob), drawSize, drawSize, sy + DRAW_TILE - 3, Math.round(drawSize * 0.34), 0);
       }
     });
 
-    // 4. 繪製主角（朕老師勇者版 或 第1關孟浩然 / 第2關杜甫）
-    const useZhenHero = state.heroId === 'zhen' && state.sprites.zhen && state.sprites.zhen.down && state.sprites.zhen.down.length;
-    const heroSpriteSet = useZhenHero
-      ? state.sprites.zhen
-      : ((state.chapter === 2 && state.sprites.dufu && state.sprites.dufu.down && state.sprites.dufu.down.length)
-        ? state.sprites.dufu
-        : state.sprites.meng);
-    const heroFrames = heroSpriteSet[state.dir] || heroSpriteSet.down || [];
-    const heroImg = heroFrames[state.stepFrame % Math.max(1, heroFrames.length)];
-    if (heroImg) {
-      if (useZhenHero) {
-        const drawSize = Math.round(DRAW_TILE * 1.18);
+    // 4. 繪製主角（高清 Nano Banana 四向精靈圖優先：朕老師／孟浩然／杜甫）
+    const activeHeroKey = getActiveHeroKey();
+    const hdHeroDirImg = state.hd.heroSprites[activeHeroKey] && state.hd.heroSprites[activeHeroKey][state.dir];
+    if (hdHeroDirImg) {
+      const drawSize = Math.round(DRAW_TILE * 1.28);
+      const walkBob = state.moving ? (state.stepFrame % 2 === 1 ? -5 : 0) : 0;
+      const walkTilt = state.moving ? (state.stepFrame % 2 === 1 ? 0.045 : -0.045) : 0;
+      const hx = Math.round((visX - camX) * DRAW_TILE + (DRAW_TILE - drawSize) / 2);
+      const hy = Math.round((visY - camY) * DRAW_TILE + (DRAW_TILE - drawSize) + 2 + walkBob);
+      const groundY = Math.round((visY - camY) * DRAW_TILE + DRAW_TILE - 4);
+      drawEntityWithShadow(hdHeroDirImg, hx, hy, drawSize, drawSize, groundY, Math.round(DRAW_TILE * 0.31), walkTilt);
+    } else {
+      const useZhenHero = state.heroId === 'zhen' && state.sprites.zhen && state.sprites.zhen.down && state.sprites.zhen.down.length;
+      const heroSpriteSet = useZhenHero
+        ? state.sprites.zhen
+        : ((state.chapter === 2 && state.sprites.dufu && state.sprites.dufu.down && state.sprites.dufu.down.length)
+          ? state.sprites.dufu
+          : state.sprites.meng);
+      const heroFrames = heroSpriteSet[state.dir] || heroSpriteSet.down || [];
+      const heroImg = heroFrames[state.stepFrame % Math.max(1, heroFrames.length)];
+      if (heroImg) {
+        const drawSize = useZhenHero ? Math.round(DRAW_TILE * 1.18) : DRAW_TILE;
         const hx = Math.round((visX - camX) * DRAW_TILE + (DRAW_TILE - drawSize) / 2);
         const hy = Math.round((visY - camY) * DRAW_TILE + (DRAW_TILE - drawSize));
-        ctx.drawImage(heroImg, hx, hy, drawSize, drawSize);
-      } else {
-        const hx = Math.round((visX - camX) * DRAW_TILE);
-        const hy = Math.round((visY - camY) * DRAW_TILE);
-        ctx.drawImage(heroImg, hx, hy, DRAW_TILE, DRAW_TILE);
+        drawEntityWithShadow(heroImg, hx, hy, drawSize, drawSize, Math.round((visY - camY) * DRAW_TILE + DRAW_TILE - 4), Math.round(DRAW_TILE * 0.28), 0);
       }
     }
 
@@ -1230,28 +1389,28 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     landmarks.forEach(function (lm) {
-      const fontSize = lm.isVerse ? 19 : 17;
+      const fontSize = lm.isVerse ? 38 : 34;
       ctx.font = '900 ' + fontSize + 'px "Noto Serif TC", "Noto Sans TC", sans-serif';
       const lx = Math.round((lm.x - camX) * DRAW_TILE + DRAW_TILE / 2);
       const ly = Math.round((lm.y - camY) * DRAW_TILE);
       const textW = ctx.measureText(lm.text).width;
-      const boxW = Math.ceil(textW + 22);
-      const boxH = lm.isVerse ? 30 : 27;
-      if (lx < 0 || lx > CANVAS_W || ly < 0 || ly > CANVAS_H + 12) return;
+      const boxW = Math.ceil(textW + 44);
+      const boxH = lm.isVerse ? 60 : 54;
+      if (lx < 0 || lx > CANVAS_W || ly < 0 || ly > CANVAS_H + 24) return;
 
-      const boxX = Math.max(4, Math.min(CANVAS_W - boxW - 4, Math.round(lx - boxW / 2)));
-      const boxY = Math.max(4, Math.min(CANVAS_H - boxH - 4, Math.round(ly - boxH + 4)));
+      const boxX = Math.max(8, Math.min(CANVAS_W - boxW - 8, Math.round(lx - boxW / 2)));
+      const boxY = Math.max(8, Math.min(CANVAS_H - boxH - 8, Math.round(ly - boxH + 8)));
 
       ctx.fillStyle = 'rgba(11, 14, 20, 0.90)';
       ctx.fillRect(boxX, boxY, boxW, boxH);
       ctx.strokeStyle = lm.isVerse ? '#F6D265' : '#D99B26';
-      ctx.lineWidth = lm.isVerse ? 2.2 : 1.8;
+      ctx.lineWidth = lm.isVerse ? 4.4 : 3.6;
       ctx.strokeRect(boxX, boxY, boxW, boxH);
 
       ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
-      ctx.shadowBlur = 3;
+      ctx.shadowBlur = 6;
       ctx.fillStyle = lm.isVerse ? '#FFF8DB' : '#F6D265';
-      ctx.fillText(lm.text, boxX + boxW / 2, boxY + boxH / 2 + 1);
+      ctx.fillText(lm.text, boxX + boxW / 2, boxY + boxH / 2 + 2);
       ctx.shadowBlur = 0;
     });
     ctx.restore();
@@ -1373,7 +1532,7 @@
 
   function interactWithObject(inter) {
     if (inter.flavorLines) {
-      openDialog(inter.name, inter.flavorLines);
+      openDialog(inter.name, inter.flavorLines, null, inter.spriteKey || null);
       return;
     }
     if (inter.isFriend) {
@@ -1383,7 +1542,7 @@
           state.chapter === 2
             ? '家人與老友：「杜甫兄快來！不過涼亭入口還被『知足心魔』擋著，先把習作線索看熟並擊敗牠吧！」'
             : '老友：「孟兄終於來啦！不過前面還有一隻『重陽菊花精』擋在路中央，先把菊花坡的線索收集完，再詠詩趕走牠吧！」'
-        ]);
+        ], null, inter.spriteKey || 'npc_friend');
         return;
       }
       triggerGameClear();
@@ -1407,7 +1566,7 @@
         saveAndSyncPlayer();
         updateHud();
       }
-    });
+    }, inter.spriteKey || null);
   }
 
   /* ---------- 對話系統（邊玩邊讀慢速逐字・標點停頓・400ms防誤跳・語音朗讀） ---------- */
@@ -1513,12 +1672,50 @@
     }
   }
 
-  function openDialog(speaker, lines, onComplete) {
+  function resolveDialogPortrait(speaker, spriteKey) {
+    if (spriteKey === '__hero__') {
+      return getActiveHeroPortraitSrc();
+    }
+    const sp = String(speaker || '');
+    let resolvedKey = spriteKey || null;
+    if (!resolvedKey) {
+      if (sp.indexOf('牧童') !== -1) resolvedKey = 'npc_herdboy';
+      else if (sp.indexOf('農夫') !== -1) resolvedKey = 'npc_farmer';
+      else if (sp.indexOf('老妻') !== -1) resolvedKey = 'npc_wife';
+      else if (sp.indexOf('稚子') !== -1) resolvedKey = 'npc_child';
+      else if (sp.indexOf('守衛') !== -1) resolvedKey = 'npc_guard';
+      else if (sp.indexOf('供米') !== -1) resolvedKey = 'npc_supplier';
+      else if (sp.indexOf('老友') !== -1 || sp.indexOf('故人') !== -1) resolvedKey = 'npc_friend';
+    }
+    if (!resolvedKey) return null;
+    if (state.hd.npcPortraits[resolvedKey] && state.hd.npcPortraits[resolvedKey].src) {
+      return state.hd.npcPortraits[resolvedKey].src;
+    }
+    return state.hd.fallbackPortraitUrls[resolvedKey] || null;
+  }
+
+  function updateDialogPortrait() {
+    const wrap = document.getElementById('dialogPortraitWrap');
+    const img = document.getElementById('dialogPortraitImg');
+    if (!wrap || !img || !state.dialog) return;
+    const src = resolveDialogPortrait(state.dialog.speaker, state.dialog.spriteKey);
+    if (src) {
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      img.alt = state.dialog.speaker || '角色頭像';
+      wrap.classList.remove('hidden');
+    } else {
+      wrap.classList.add('hidden');
+      img.removeAttribute('src');
+    }
+  }
+
+  function openDialog(speaker, lines, onComplete, spriteKey) {
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
     stopDialogSpeech();
     AudioEngine.playDialog();
     state.dialog = {
       speaker: speaker,
+      spriteKey: spriteKey || null,
       lines: lines,
       index: 0,
       onComplete: onComplete || null,
@@ -1539,6 +1736,7 @@
     stopDialogSpeech();
     overlay.classList.remove('hidden');
     spkEl.textContent = state.dialog.speaker;
+    updateDialogPortrait();
     updateDialogSpeedButton();
 
     const total = state.dialog.lines.length;
@@ -1770,7 +1968,7 @@
           '<span class="zone-pill">HP ' + b.mHp + ' / ' + b.mMaxHp + '</span>' +
         '</div>' +
         '<div class="monster-hp-bar"><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
-        '<canvas id="battleMonsterCanvas" class="monster-canvas' + (b.hitAnim ? ' is-hit' : '') + '" width="128" height="128"></canvas>' +
+        '<canvas id="battleMonsterCanvas" class="monster-canvas' + (b.hitAnim ? ' is-hit' : '') + '" width="256" height="256"></canvas>' +
       '</div>' +
       '<div class="battle-log-box dq-window" id="battleLogBox">' + formatAncientHtml(b.logText) + '</div>' +
       bodyHtml;
@@ -1803,14 +2001,17 @@
       }
     }
 
-    // 繪製放大的點陣怪物立繪
+    // 繪製高解析怪物立繪（優先採用 Nano Banana 立繪，無立繪時以 EPX 平滑升級圖示呈現）
     const mCanvas = document.getElementById('battleMonsterCanvas');
-    const spriteCanvas = state.sprites.monsters[m.spriteKey || m.id];
-    if (mCanvas && spriteCanvas) {
+    const mKey = m.spriteKey || m.id;
+    const hdMonsterImg = state.hd.monsterPortraits[m.id] || state.hd.monsterPortraits[mKey];
+    const spriteCanvas = state.sprites.monsters[mKey] || state.sprites.monsters[m.id];
+    if (mCanvas && (hdMonsterImg || spriteCanvas)) {
       const mCtx = mCanvas.getContext('2d');
-      mCtx.imageSmoothingEnabled = false;
-      mCtx.clearRect(0, 0, 128, 128);
-      mCtx.drawImage(spriteCanvas, 0, 0, 128, 128);
+      mCtx.imageSmoothingEnabled = true;
+      mCtx.imageSmoothingQuality = 'high';
+      mCtx.clearRect(0, 0, 256, 256);
+      mCtx.drawImage(hdMonsterImg || spriteCanvas, 0, 0, 256, 256);
     }
   }
 
@@ -1998,7 +2199,7 @@
         ch === 2
           ? '提示：隨時可點「📜 筆記」查看「📖 習作註釋與語譯」，邊讀註釋邊破關！'
           : '請依順序探索收集 8 枚《詩意碎片》！'
-      ]);
+      ], null, '__hero__');
     }
   }
 
@@ -2293,9 +2494,10 @@
       const heroLabel = escapeHtml(state.seatOrGroup || '勇者') + (state.playerName ? ' · ' + escapeHtml(state.playerName) : '');
       const clearTimeStr = formatTime(state.elapsedSec);
       const trophySvg = buildVictoryTrophySvg(isGrandClear, myRank);
-      const zhenVictoryImg = state.heroId === 'zhen'
-        ? '<img src="./assets/hero-zhen-portrait.png" alt="朕老師唐風像素勇者" class="victory-hero-portrait">'
-        : '';
+      const activeHeroKey = getActiveHeroKey();
+      const activeHeroSrc = getActiveHeroPortraitSrc();
+      const heroVictoryAlt = activeHeroKey === 'zhen' ? '朕老師唐風像素勇者' : (activeHeroKey === 'dufu' ? '杜甫勇者立繪' : '孟浩然勇者立繪');
+      const heroVictoryImg = '<img src="' + activeHeroSrc + '" alt="' + heroVictoryAlt + '" class="victory-hero-portrait">';
 
       if (state.chapter === 1) {
         content.innerHTML = '<div class="modal-header">' +
@@ -2304,7 +2506,7 @@
         '</div>' +
         '<div class="victory-hero-card">' +
           '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
-          '<div class="victory-trophy-stage">' + zhenVictoryImg + trophySvg + '</div>' +
+          '<div class="victory-trophy-stage">' + heroVictoryImg + trophySvg + '</div>' +
           '<div class="victory-player-banner">🎖️ 勇者：' + heroLabel + '</div>' +
           '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
           '<div class="victory-time-box">' +
@@ -2338,7 +2540,7 @@
         '</div>' +
         '<div class="victory-hero-card">' +
           '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
-          '<div class="victory-trophy-stage">' + zhenVictoryImg + trophySvg + '</div>' +
+          '<div class="victory-trophy-stage">' + heroVictoryImg + trophySvg + '</div>' +
           '<div class="victory-player-banner">👑 勇者：' + heroLabel + '</div>' +
           '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
           '<div class="victory-time-box">' +
@@ -2445,21 +2647,27 @@
       g.font = 'bold 34px "Noto Serif TC", serif';
       g.fillText(state.chapter === 2 ? '🏆 田園詩勇者傳 I & II — 雙律全破獎盃 🏆' : '🎉 田園詩勇者傳 — 第一大關破關獎盃 🎉', 400, 92);
 
+      const heroKey = getActiveHeroKey();
+      const heroImgObj = state.hd.heroPortraits[heroKey];
+      if (heroImgObj) {
+        g.drawImage(heroImgObj, 148, 134, 150, 150);
+      }
+
       // 簡易金盃繪製
       g.fillStyle = '#F6D265';
       g.beginPath();
-      g.moveTo(340, 126); g.lineTo(460, 126); g.lineTo(446, 198);
-      g.quadraticCurveTo(436, 236, 400, 242);
-      g.quadraticCurveTo(364, 236, 354, 198);
+      g.moveTo(370, 126); g.lineTo(490, 126); g.lineTo(476, 198);
+      g.quadraticCurveTo(466, 236, 430, 242);
+      g.quadraticCurveTo(394, 236, 384, 198);
       g.closePath(); g.fill();
-      g.fillRect(388, 240, 24, 30);
+      g.fillRect(418, 240, 24, 30);
       g.fillStyle = '#1E293B';
-      g.fillRect(344, 270, 112, 30);
+      g.fillRect(374, 270, 112, 30);
       g.strokeStyle = '#F6D265'; g.lineWidth = 3;
-      g.strokeRect(344, 270, 112, 30);
+      g.strokeRect(374, 270, 112, 30);
       g.fillStyle = '#F6D265';
       g.font = 'bold 16px "Noto Sans TC", sans-serif';
-      g.fillText('POEM CHAMPION', 400, 291);
+      g.fillText('POEM CHAMPION', 430, 291);
 
       const heroStr = (state.seatOrGroup || '勇者') + (state.playerName ? ' · ' + state.playerName : '');
       g.fillStyle = '#FAF6EE';
@@ -2842,7 +3050,7 @@
         state.chapter === 2
           ? '提示：隨時可點「📜 筆記」查看「📖 習作註釋與語譯」，依序挑戰浣花溪渡口 ➔ 堂上燕鷗 ➔ 老妻棋局・故人祿米！'
           : '路線指引：1.襄陽東門出城 ➔ 2.北上綠樹青山過木橋 ➔ 3.南下開軒面場圃・話桑麻 ➔ 4.東側重陽花橋北上菊花田與故人莊！'
-      ]);
+      ], null, '__hero__');
     }
   }
 
@@ -3375,6 +3583,7 @@
       }
     } catch (_err) {}
     buildPixelCache();
+    preloadHdAssets();
     buildWorldMap();
 
     const params = new URLSearchParams(window.location.search);
@@ -3399,6 +3608,7 @@
         buildWorldMap();
         state.px = 4;
         state.py = 10;
+        renderHeroPickerPreviews();
       }
     } else if (saved && Number(saved.localResetVersion || 0) >= Number(state.roomControl.resetVersion || 0)) {
       const seatInput = document.getElementById('playerSeatInput');

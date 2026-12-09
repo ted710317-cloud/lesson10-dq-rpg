@@ -1036,9 +1036,13 @@ select {
 
 .hero-thumb-canvas,
 .hero-thumb-img {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
+  image-rendering: auto;
+}
+
+.hero-thumb-canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -1075,11 +1079,11 @@ select {
 }
 
 .victory-hero-portrait {
-  width: 82px;
-  height: 98px;
+  width: 92px;
+  height: 106px;
   object-fit: contain;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  image-rendering: auto;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
 }
 
 .dq-input {
@@ -1117,6 +1121,43 @@ select {
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+}
+
+.dialog-main-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dialog-portrait-wrap {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 2px solid var(--dq-gold-bright);
+  background: radial-gradient(circle at 50% 42%, #294356 0%, #101622 100%);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.dialog-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.dialog-content-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
 .dialog-speaker {
@@ -1277,11 +1318,10 @@ select {
 }
 
 .monster-canvas {
-  width: 84px;
-  height: 84px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
+  width: 112px;
+  height: 112px;
+  image-rendering: auto;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
 }
 
 .battle-overlay:has(.battle-quiz-panel) .monster-stage {
@@ -1292,7 +1332,7 @@ select {
 }
 
 .battle-overlay:has(.battle-quiz-panel) .monster-hp-bar { width: 140px; }
-.battle-overlay:has(.battle-quiz-panel) .monster-canvas { width: 64px; height: 64px; }
+.battle-overlay:has(.battle-quiz-panel) .monster-canvas { width: 76px; height: 76px; }
 
 .monster-canvas.is-hit { animation: dq-hit-flash 0.35s ease; }
 
@@ -2023,6 +2063,17 @@ select {
     gap: 6px;
   }
 
+  .dialog-main-row {
+    gap: 10px;
+  }
+
+  .dialog-portrait-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    padding: 2px;
+  }
+
   .dialog-text {
     font-size: 0.92rem;
     line-height: 1.65;
@@ -2054,13 +2105,13 @@ select {
   }
 
   .battle-overlay .monster-canvas {
-    width: 60px;
-    height: 60px;
+    width: 72px;
+    height: 72px;
   }
 
   .battle-overlay:has(.battle-quiz-panel) .monster-canvas {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
   }
 
   .battle-log-box {
