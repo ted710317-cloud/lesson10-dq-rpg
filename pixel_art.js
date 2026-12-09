@@ -20,6 +20,7 @@
         tiles: { width: 16, height: 16 },
         meng: { width: 16, height: 16, framesPerDir: 2 },
         dufu: { width: 16, height: 16, framesPerDir: 2 },
+        zhen: { width: 24, height: 24, framesPerDir: 2 },
         npcs: { width: 16, height: 16 },
         monsters: {
           slime: { width: 24, height: 24 },
@@ -91,7 +92,14 @@
       z: '#2A7B5B', /* 荷葉深綠脈紋 */
       E: '#E4F3F5', /* 軒窗紙亮青白 */
       v: '#8B6FB0', /* 紫陌幽光 */
-      V: '#543D75'  /* 深紫陰影 */
+      V: '#543D75', /* 深紫陰影 */
+
+      /* 朕老師勇者（短刺蝟髮影、反光運動墨鏡、螢光黃跑鞋） */
+      X: '#241814', /* 刺蝟髮與運動短褲深黑 */
+      J: '#2AF5B8', /* 反光運動墨鏡青翠高光 */
+      U: '#19888E', /* 反光運動墨鏡深青框 */
+      N: '#E6FC2B', /* 螢光黃跑鞋高光 */
+      L: '#9EC216'  /* 螢光黃跑鞋陰影 */
     },
 
     /* ======================================================================
@@ -1013,7 +1021,227 @@
         '....KBBKKBKKKKKK',
         '....KKKKKKKK....',
         '................'
-      ]
+      ],
+
+      /* 可選主角：朕老師（唐風詩意勇者 × 頭帶＋反光墨鏡＋竹青儒俠袍＋紅披風＋螢光黃跑鞋，24x24 4向各2幀） */
+      zhen: {
+        down: [
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWK...',
+            '...KwWWWWwwWWWWwWWWWK...',
+            '..KHKffffffffffffffKHK..',
+            '..KfKUUccUKKKUUccUKKfK..',
+            '..KfKUJJcUKfKUJJcUKKfK..',
+            '...KKUUUUUKfKUUUUUKKK...',
+            '....KffffffFfffffffK....',
+            '.....KffffFFFFffffK.....',
+            '....KKRRRKKKKKKRRRKK....',
+            '...KRRKKTTaYYaTTKKRRK...',
+            '..KRRKTTaaAYYAaaTTKRRK..',
+            '..KRKffKaaBBBBaaKffKRK..',
+            '..KRKffKaaAYYAaaKffKRK..',
+            '..KK.KKKaaATTAaaKKK.KK..',
+            '.....KaaaaATTAaaaaK.....',
+            '.....KXXXK....KXXXK.....',
+            '.....KWWwK....KWWwK.....',
+            '....KNNNNK....KNNNNK....',
+            '....KLLLLK....KKKKKK....',
+            '....KKKKKK..............'
+          ],
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWK...',
+            '...KwWWWWwwWWWWwWWWWK...',
+            '..KHKffffffffffffffKHK..',
+            '..KfKUUccUKKKUUccUKKfK..',
+            '..KfKUJJcUKfKUJJcUKKfK..',
+            '...KKUUUUUKfKUUUUUKKK...',
+            '....KffffffFfffffffK....',
+            '.....KffffFFFFffffK.....',
+            '....KKRRRKKKKKKRRRKK....',
+            '...KRRKKTTaYYaTTKKRRK...',
+            '..KRRKTTaaAYYAaaTTKRRK..',
+            '..KRKfKaaaBBBBaaaKfKRK..',
+            '..KRKfKaaaAYYAaaaKfKRK..',
+            '..KK.KKKaaATTAaaKKK.KK..',
+            '.....KaaaaATTAaaaaK.....',
+            '.....KXXXK....KXXXK.....',
+            '.....KWWwK....KWWwK.....',
+            '....KNNNNK....KNNNNK....',
+            '....KKKKKK....KLLLLK....',
+            '..............KKKKKK....'
+          ]
+        ],
+        up: [
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWK...',
+            '...KwWWWWWKKKKWWWWWwK...',
+            '...KHHHHHKWWWWKHHHHHK...',
+            '...KHHHHHKwWWwKHHHHHK...',
+            '...KHHHHHKWKKWKHHHHHK...',
+            '....KHHHHK.KK.KHHHHK....',
+            '.....KKKKKKKKKKKKKK.....',
+            '....KKRRRRYKKYRRRRKK....',
+            '...KRRRRRRRRRRRRRRRRK...',
+            '..KRRrRRRRrRRrRRRRrRRK..',
+            '..KRRrRRRRrRRrRRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '...KrrRRRrrRRrrRRRrrK...',
+            '...KKrrrrrKKKKrrrrrKK...',
+            '.....KWWwK....KWWwK.....',
+            '.....KNNNK....KNNNK.....',
+            '.....KLLLK....KKKKK.....',
+            '.....KKKKK..............'
+          ],
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWK...',
+            '...KwWWWWWKKKKWWWWWwK...',
+            '...KHHHHHKWWWWKHHHHHK...',
+            '...KHHHHHKwWWwKHHHHHK...',
+            '...KHHHHHKWKKWKHHHHHK...',
+            '....KHHHHK.KK.KHHHHK....',
+            '.....KKKKKKKKKKKKKK.....',
+            '....KKRRRRYKKYRRRRKK....',
+            '...KRRRRRRRRRRRRRRRRK...',
+            '..KRRrRRRRrRRrRRRRrRRK..',
+            '..KRRrRRRRrRRrRRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '..KRRrRRRrrRRrrRRRrRRK..',
+            '...KrrRRRrrRRrrRRRrrK...',
+            '...KKrrrrrKKKKrrrrrKK...',
+            '.....KWWwK....KWWwK.....',
+            '.....KNNNK....KNNNK.....',
+            '.....KKKKK....KLLLK.....',
+            '..............KKKKK.....'
+          ]
+        ],
+        left: [
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWKK..',
+            '...KwWWWWwwWWWWwWWWWKWWK',
+            '...KffffffffHHHHHHHK.KK.',
+            '..KUUccUKKffHHHHHHHK....',
+            '..KUJJcUKfffWWfHHHHK....',
+            '...KUUUUffffWWfHHHHK....',
+            '....KffFffffKKHHHHK.....',
+            '.....KffffffffKKKK......',
+            '......KKTTTTTRRRRKK.....',
+            '.....KaaTTaaRRRRRRRK....',
+            '....KaaTTaaRRRRRRRRRK...',
+            '....KaaBBaKRRRRRRRRrK...',
+            '....KffYYaKRRRRRRRRrK...',
+            '.....KKaaaKrrrrRRRRrK...',
+            '......KaaaaK..KrrrrKK...',
+            '......KXXXKK...KXXXK....',
+            '......KWWwK.....KWWK....',
+            '....KNNNNNK....KNNNK....',
+            '....KLLLLLK....KLLLK....',
+            '....KKKKKKK....KKKKK....'
+          ],
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '...KWWWWWWWWwWWWWWWWKK..',
+            '...KwWWWWwwWWWWwWWWWKWWK',
+            '...KffffffffHHHHHHHK.KK.',
+            '..KUUccUKKffHHHHHHHK....',
+            '..KUJJcUKfffWWfHHHHK....',
+            '...KUUUUffffWWfHHHHK....',
+            '....KffFffffKKHHHHK.....',
+            '.....KffffffffKKKK......',
+            '......KKTTTTTRRRRKK.....',
+            '.....KaaTTaaRRRRRRRK....',
+            '....KaaTTaaRRRRRRRRRK...',
+            '...KffaaBaKRRRRRRRRrK...',
+            '...KKaaYYaKRRRRRRRRrK...',
+            '.....KKaaaKrrrrRRRRrK...',
+            '......KaaaaK..KrrrrKK...',
+            '.....KXXXK......KXXXK...',
+            '.....KWWwK......KWWwK...',
+            '...KNNNNNK......KNNNK...',
+            '...KLLLLLK......KLLLK...',
+            '...KKKKKKK......KKKKK...'
+          ]
+        ],
+        right: [
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '..KKWWWWWWWwWWWWWWWWK...',
+            'KWWKWWWWwWWWWwwWWWWwK...',
+            '.KK.KHHHHHHHffffffffK...',
+            '....KHHHHHHHffKKUccUUK..',
+            '....KHHHHfWWfffKUcJJUK..',
+            '....KHHHHfWWffffUUUUK...',
+            '.....KHHHHKKffffFffK....',
+            '......KKKKffffffffK.....',
+            '.....KKRRRRTTTTTKK......',
+            '....KRRRRRRRaaTTaaK.....',
+            '...KRRRRRRRRRaaTTaaK....',
+            '...KrRRRRRRRRKaBBaaK....',
+            '...KrRRRRRRRRKaYYffK....',
+            '...KrRRRRrrrrKaaaKK.....',
+            '...KKrrrrK..KaaaaK......',
+            '....KXXXK...KKXXXK......',
+            '....KWWK.....KwWWK......',
+            '....KNNNK....KNNNNNK....',
+            '....KLLLK....KLLLLLK....',
+            '....KKKKK....KKKKKKK....'
+          ],
+          [
+            '.....KK..KK..KK..KK.....',
+            '....KXXKKXXKKXXKKXXK....',
+            '...KXHHHHHHHHHHHHHHXK...',
+            '...KHHHHHHHHHHHHHHHHK...',
+            '..KKWWWWWWWwWWWWWWWWK...',
+            'KWWKWWWWwWWWWwwWWWWwK...',
+            '.KK.KHHHHHHHffffffffK...',
+            '....KHHHHHHHffKKUccUUK..',
+            '....KHHHHfWWfffKUcJJUK..',
+            '....KHHHHfWWffffUUUUK...',
+            '.....KHHHHKKffffFffK....',
+            '......KKKKffffffffK.....',
+            '.....KKRRRRTTTTTKK......',
+            '....KRRRRRRRaaTTaaK.....',
+            '...KRRRRRRRRRaaTTaaK....',
+            '...KrRRRRRRRRKaBaaffK...',
+            '...KrRRRRRRRRKaYYaaKK...',
+            '...KrRRRRrrrrKaaaKK.....',
+            '...KKrrrrK..KaaaaK......',
+            '...KXXXK......KXXXK.....',
+            '...KwWWK......KwWWK.....',
+            '...KNNNK......KNNNNNK...',
+            '...KLLLK......KLLLLLK...',
+            '...KKKKK......KKKKKKK...'
+          ]
+        ]
+      }
     },
 
     /* ======================================================================

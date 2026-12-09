@@ -979,6 +979,109 @@ select {
   gap: 8px;
 }
 
+/* 開局雙主角選擇器（唐代詩人原版 vs 朕老師勇者版） */
+.hero-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hero-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 2px solid rgba(248, 246, 238, 0.35);
+  background: rgba(16, 22, 34, 0.88);
+  color: var(--dq-border);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.hero-card:hover {
+  border-color: rgba(245, 198, 59, 0.78);
+  background: rgba(26, 36, 54, 0.94);
+}
+
+.hero-card.is-selected {
+  border-color: var(--dq-gold-bright);
+  background: linear-gradient(135deg, rgba(46, 111, 94, 0.42), rgba(20, 28, 42, 0.96));
+  box-shadow: 0 0 0 1px rgba(245, 198, 59, 0.55), 0 4px 12px rgba(245, 198, 59, 0.22);
+}
+
+.hero-thumb-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(245, 198, 59, 0.55);
+  background: radial-gradient(circle at 50% 45%, #2B4C48, #142228);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.hero-thumb-box.is-zhen-box {
+  background: radial-gradient(circle at 50% 45%, #563E1E, #23180E);
+}
+
+.hero-thumb-canvas,
+.hero-thumb-img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hero-card-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.hero-card-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #FAF6EE;
+  line-height: 1.25;
+}
+
+.hero-card.is-selected .hero-card-title {
+  color: var(--dq-gold-bright);
+}
+
+.hero-card-sub {
+  font-size: 0.72rem;
+  color: rgba(248, 246, 238, 0.78);
+  line-height: 1.2;
+}
+
+.victory-trophy-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.victory-hero-portrait {
+  width: 82px;
+  height: 98px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+
 .dq-input {
   width: 100%;
   min-height: 46px;
@@ -1871,6 +1974,34 @@ select {
     min-height: 38px;
     padding: 6px 10px;
     font-size: 0.86rem;
+  }
+
+  .hero-picker-grid {
+    gap: 6px;
+  }
+
+  .hero-card {
+    padding: 5px 7px;
+    gap: 7px;
+  }
+
+  .hero-thumb-box {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hero-thumb-canvas,
+  .hero-thumb-img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hero-card-title {
+    font-size: 0.78rem;
+  }
+
+  .hero-card-sub {
+    font-size: 0.66rem;
   }
 
   .title-card .dq-btn {

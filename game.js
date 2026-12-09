@@ -414,13 +414,14 @@
   const state = {
     data: null,
     art: null,
-    sprites: { tiles: {}, meng: {}, npcs: {}, monsters: {} },
+    sprites: { tiles: {}, meng: {}, dufu: {}, zhen: {}, npcs: {}, monsters: {} },
 
     // 玩家身分與教室連線
     clientId: '',
     roomCode: '607',
     seatOrGroup: '第 1 組',
     playerName: '',
+    heroId: 'poet', // 'poet' (孟浩然/杜甫) | 'zhen' (朕老師勇者版)
     started: false,
     status: 'exploring', // 'exploring' | 'cleared'
     startedAt: 0,
@@ -488,6 +489,31 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function getActiveHeroName() {
+    if (state.heroId === 'zhen') return '朕老師';
+    return state.chapter === 2 ? '杜甫' : '孟浩然';
+  }
+
+  function syncHeroPickerUI() {
+    const cards = document.querySelectorAll('[data-hero-choice]');
+    cards.forEach(function (btn) {
+      const choice = btn.getAttribute('data-hero-choice');
+      const selected = choice === state.heroId;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+  }
+
+  function renderHeroPickerPreviews() {
+    const poetCanvas = document.getElementById('heroPreviewPoet');
+    if (poetCanvas && state.sprites.meng && state.sprites.meng.down && state.sprites.meng.down[0]) {
+      const ctx = poetCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, poetCanvas.width, poetCanvas.height);
+      ctx.drawImage(state.sprites.meng.down[0], 0, 0, poetCanvas.width, poetCanvas.height);
+    }
   }
 
   function formatTime(sec) {
@@ -598,6 +624,14 @@
         return matrixToCanvas(mat, pal);
       });
     });
+    state.sprites.zhen = {};
+    const zhen = (pa.sprites && pa.sprites.zhen) || {};
+    ['down', 'up', 'left', 'right'].forEach(function (dir) {
+      state.sprites.zhen[dir] = (zhen[dir] || []).map(function (mat) {
+        return matrixToCanvas(mat, pal);
+      });
+    });
+    renderHeroPickerPreviews();
     ['npc_guard', 'npc_herdboy', 'npc_farmer', 'npc_friend', 'npc_wife', 'npc_child', 'npc_supplier'].forEach(function (k) {
       if (pa.sprites && pa.sprites[k]) {
         state.sprites.npcs[k] = matrixToCanvas(pa.sprites[k], pal);
@@ -1145,16 +1179,26 @@
       }
     });
 
-    // 4. 繪製主角（第1關孟浩然 / 第2關杜甫）
-    const heroSpriteSet = (state.chapter === 2 && state.sprites.dufu && state.sprites.dufu.down && state.sprites.dufu.down.length)
-      ? state.sprites.dufu
-      : state.sprites.meng;
+    // 4. 繪製主角（朕老師勇者版 或 第1關孟浩然 / 第2關杜甫）
+    const useZhenHero = state.heroId === 'zhen' && state.sprites.zhen && state.sprites.zhen.down && state.sprites.zhen.down.length;
+    const heroSpriteSet = useZhenHero
+      ? state.sprites.zhen
+      : ((state.chapter === 2 && state.sprites.dufu && state.sprites.dufu.down && state.sprites.dufu.down.length)
+        ? state.sprites.dufu
+        : state.sprites.meng);
     const heroFrames = heroSpriteSet[state.dir] || heroSpriteSet.down || [];
     const heroImg = heroFrames[state.stepFrame % Math.max(1, heroFrames.length)];
     if (heroImg) {
-      const hx = Math.round((visX - camX) * DRAW_TILE);
-      const hy = Math.round((visY - camY) * DRAW_TILE);
-      ctx.drawImage(heroImg, hx, hy, DRAW_TILE, DRAW_TILE);
+      if (useZhenHero) {
+        const drawSize = Math.round(DRAW_TILE * 1.18);
+        const hx = Math.round((visX - camX) * DRAW_TILE + (DRAW_TILE - drawSize) / 2);
+        const hy = Math.round((visY - camY) * DRAW_TILE + (DRAW_TILE - drawSize));
+        ctx.drawImage(heroImg, hx, hy, drawSize, drawSize);
+      } else {
+        const hx = Math.round((visX - camX) * DRAW_TILE);
+        const hy = Math.round((visY - camY) * DRAW_TILE);
+        ctx.drawImage(heroImg, hx, hy, DRAW_TILE, DRAW_TILE);
+      }
     }
 
     // 5. 地標詩句路牌（放大字體並高對比呈現，幫助學生邊探索邊熟記詩句）
@@ -1711,7 +1755,7 @@
       '</div>';
     } else if (b.phase === 'defeat') {
       bodyHtml = '<div class="battle-quiz-panel dq-window">' +
-        '<div style="font-weight:800;font-size:1.1rem;color:var(--dq-danger);">💫 文心歸零…孟浩然暫時退回襄陽城中央廣場休息！</div>' +
+        '<div style="font-weight:800;font-size:1.1rem;color:var(--dq-danger);">💫 文心歸零…' + escapeHtml(getActiveHeroName()) + '暫時退回襄陽城中央廣場休息！</div>' +
         '<div>別灰心！已收集的《詩集筆記》與打敗的怪物紀錄都會完整保留，先查閱筆記再來挑戰吧！</div>' +
         '<div style="display:flex;justify-content:flex-end;">' +
           '<button type="button" class="dq-btn dq-btn-primary" id="battleReviveBtn">🏥 滿血復活回起點</button>' +
@@ -1785,7 +1829,7 @@
       state.answeredQIds[q.id] = true;
       b.mHp = Math.max(0, b.mHp - 1);
       b.hitAnim = true;
-      b.logText = '孟浩然吟出正解！詩氣化作劍光擊中了 ' + b.monster.name + '！';
+      b.logText = getActiveHeroName() + '吟出正解！詩氣化作劍光擊中了 ' + b.monster.name + '！';
       b.lastFeedback = {
         isCorrect: true,
         correctAns: q.answer,
@@ -1838,7 +1882,7 @@
 
     b.currentQuestion = pickNextBattleQuestion(b.monster, b.lastQId);
     b.phase = 'quiz';
-    b.logText = '輪到孟浩然行動！準備下一次詠詩攻擊！';
+    b.logText = '輪到' + getActiveHeroName() + '行動！準備下一次詠詩攻擊！';
     renderBattleOverlay();
   }
 
@@ -1960,6 +2004,10 @@
 
   /* ---------- HUD 與頂部更新 ---------- */
   function updateHud() {
+    const topSeal = document.querySelector('.rpg-topbar .seal-stamp');
+    if (topSeal) {
+      topSeal.textContent = state.heroId === 'zhen' ? '朕老師勇者' : '詩意勇者';
+    }
     const z = getZoneInfo(state.px, state.py);
     const zonePill = document.getElementById('zonePill');
     if (zonePill) zonePill.textContent = '📍 ' + z.name;
@@ -2245,6 +2293,9 @@
       const heroLabel = escapeHtml(state.seatOrGroup || '勇者') + (state.playerName ? ' · ' + escapeHtml(state.playerName) : '');
       const clearTimeStr = formatTime(state.elapsedSec);
       const trophySvg = buildVictoryTrophySvg(isGrandClear, myRank);
+      const zhenVictoryImg = state.heroId === 'zhen'
+        ? '<img src="./assets/hero-zhen-portrait.png" alt="朕老師唐風像素勇者" class="victory-hero-portrait">'
+        : '';
 
       if (state.chapter === 1) {
         content.innerHTML = '<div class="modal-header">' +
@@ -2253,7 +2304,7 @@
         '</div>' +
         '<div class="victory-hero-card">' +
           '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
-          '<div class="victory-trophy-stage">' + trophySvg + '</div>' +
+          '<div class="victory-trophy-stage">' + zhenVictoryImg + trophySvg + '</div>' +
           '<div class="victory-player-banner">🎖️ 勇者：' + heroLabel + '</div>' +
           '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
           '<div class="victory-time-box">' +
@@ -2287,7 +2338,7 @@
         '</div>' +
         '<div class="victory-hero-card">' +
           '<div class="victory-seal-mini" aria-hidden="true">朕<br>製</div>' +
-          '<div class="victory-trophy-stage">' + trophySvg + '</div>' +
+          '<div class="victory-trophy-stage">' + zhenVictoryImg + trophySvg + '</div>' +
           '<div class="victory-player-banner">👑 勇者：' + heroLabel + '</div>' +
           '<div class="victory-rank-title">' + escapeHtml(rankObj.rankTitle) + '</div>' +
           '<div class="victory-time-box">' +
@@ -2534,6 +2585,7 @@
       playerId: state.clientId,
       seatOrGroup: state.seatOrGroup,
       name: state.playerName,
+      heroId: state.heroId,
       chapter: state.chapter,
       stage1Sec: s1,
       stage2Sec: s2,
@@ -2559,6 +2611,7 @@
         roomCode: state.roomCode,
         seatOrGroup: state.seatOrGroup,
         playerName: state.playerName,
+        heroId: state.heroId,
         px: state.px,
         py: state.py,
         dir: state.dir,
@@ -2820,6 +2873,17 @@
 
   /* ---------- 輸入與事件綁定 ---------- */
   function bindInputs() {
+    // 開局雙主角選擇切換
+    document.querySelectorAll('[data-hero-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextHero = btn.getAttribute('data-hero-choice') === 'zhen' ? 'zhen' : 'poet';
+        state.heroId = nextHero;
+        syncHeroPickerUI();
+        updateHud();
+        AudioEngine.playCursor();
+      });
+    });
+
     // 標題畫面表單送出
     const lobbyForm = document.getElementById('lobbyForm');
     if (lobbyForm) {
@@ -3362,6 +3426,8 @@
         state.stage2ElapsedSec = Number(saved.stage2ElapsedSec || 0);
         state.seatOrGroup = saved.seatOrGroup || '第 1 組';
         state.playerName = saved.playerName || '';
+        state.heroId = saved.heroId === 'zhen' ? 'zhen' : 'poet';
+        syncHeroPickerUI();
         const fallbackX = state.chapter === 2 ? 4 : 6;
         const fallbackY = state.chapter === 2 ? 10 : 19;
         const savedPx = Number.isInteger(saved.px) ? saved.px : fallbackX;

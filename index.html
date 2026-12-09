@@ -253,10 +253,34 @@
                 <div class="cover-lobby-body">
                   <h1 class="title-hero-heading sr-only">⚔️ 田園詩勇者傳</h1>
                   <p class="cover-subtitle">
-                    化身<strong>孟浩然</strong>＆<strong>杜甫</strong>！探索詩意碎片並詠詩破關！
+                    選擇你的冒險主角！探索詩意碎片並詠詩破關！
                   </p>
 
                   <form class="lobby-form" id="lobbyForm">
+                    <div class="hero-picker-group" role="radiogroup" aria-label="選擇遊戲主角">
+                      <span class="lobby-label">🎭 選擇冒險主角（開局可自由切換）</span>
+                      <div class="hero-picker-grid">
+                        <button type="button" class="hero-card is-selected" data-hero-choice="poet" role="radio" aria-checked="true">
+                          <span class="hero-thumb-box">
+                            <canvas id="heroPreviewPoet" class="hero-thumb-canvas" width="32" height="32" aria-hidden="true"></canvas>
+                          </span>
+                          <span class="hero-card-meta">
+                            <strong class="hero-card-title">唐代詩人原版</strong>
+                            <span class="hero-card-sub">孟浩然 ➔ 杜甫</span>
+                          </span>
+                        </button>
+                        <button type="button" class="hero-card" data-hero-choice="zhen" role="radio" aria-checked="false">
+                          <span class="hero-thumb-box is-zhen-box">
+                            <img src="./assets/hero-zhen-portrait.png" alt="朕老師唐風像素勇者" class="hero-thumb-img">
+                          </span>
+                          <span class="hero-card-meta">
+                            <strong class="hero-card-title">朕老師勇者版</strong>
+                            <span class="hero-card-sub">唐風詩意 × 跑鞋</span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div class="lobby-row">
                       <div>
                         <label for="playerSeatInput" class="lobby-label">座號或組別</label>
