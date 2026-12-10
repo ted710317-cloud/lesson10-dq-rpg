@@ -2121,13 +2121,13 @@ select {
   }
 }
 
-/* 手機橫式超緊湊高度 (<= 500px 高) */
+/* 手機橫式超緊湊高度 (<= 500px 高，真實手機橫放 350px~390px 全面一屏零捲軸) */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --joycon-width: 124px;
-    --analog-base-size: 94px;
-    --analog-knob-size: 42px;
-    --ab-btn-size: 50px;
+    --joycon-width: 118px;
+    --analog-base-size: 84px;
+    --analog-knob-size: 38px;
+    --ab-btn-size: 44px;
   }
 
   .rpg-shell {
@@ -2136,30 +2136,49 @@ select {
 
   .joycon-left,
   .joycon-right {
-    padding: 8px 6px;
-    gap: 6px;
+    padding: 6px 6px;
+    gap: 5px;
+    justify-content: space-between;
+  }
+
+  .joycon-rail-badge,
+  .keyboard-hint,
+  #analogStatusPill,
+  .joycon-prompt-pill {
+    display: none !important;
   }
 
   .joycon-btn {
-    min-height: 36px;
-    font-size: 0.74rem;
-    padding: 4px 6px;
+    min-height: 32px;
+    font-size: 0.72rem;
+    padding: 3px 6px;
+  }
+
+  .joycon-mini-btn {
+    min-height: 32px;
+    padding: 3px 8px;
   }
 
   .switch-ab-cluster {
-    width: 104px;
-    height: 104px;
+    width: 92px;
+    height: 92px;
   }
 
   .analog-joystick {
-    padding: 4px;
+    padding: 2px;
+    gap: 0;
   }
 
   .switch-screen {
     border-top-width: 4px;
     border-bottom-width: 4px;
     padding: 4px 6px;
-    gap: 4px;
+    gap: 3px;
+  }
+
+  .game-viewport {
+    overflow: hidden;
+    padding: 3px;
   }
 
   .rpg-topbar {
@@ -2178,18 +2197,26 @@ select {
   }
 
   .stat-card {
-    min-height: 26px;
-    padding: 2px 6px;
-    gap: 2px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 22px;
+    padding: 1px 6px;
+    gap: 4px;
+  }
+
+  .stat-row {
+    width: 100%;
+    align-items: center;
   }
 
   .stat-label,
   .stat-value {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
   }
 
   .stat-bar-track {
-    height: 4px;
+    display: none;
   }
 
   .teacher-watermark-bar {
@@ -2210,106 +2237,244 @@ select {
     font-size: 0.7rem;
   }
 
-  /* 低高度手機橫式 (844x390 / 667x375) 深度防溢出與免捲動 */
+  /* 開局封面與對話框在 350px 高零捲動 */
   .title-overlay {
-    align-items: flex-start;
-    overflow-y: auto;
-    padding: 3px;
+    align-items: center;
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .title-card {
+    padding: 0;
   }
 
   .cover-hero-banner {
-    height: 52px;
-    max-height: 52px;
+    height: 50px;
+    max-height: 50px;
     aspect-ratio: auto;
   }
 
-  .cover-subtitle {
+  .cover-top-badges,
+  .cover-subtitle,
+  .hero-picker-group > .lobby-label,
+  .hero-card-sub {
     display: none;
   }
 
   .cover-lobby-body {
-    padding: 4px 8px 6px;
+    padding: 4px 8px 5px;
   }
 
   .lobby-form {
-    gap: 3px;
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 4px 8px;
+    align-items: end;
     margin-top: 0;
   }
 
-  .lobby-label {
-    font-size: 0.7rem;
-    margin-bottom: 1px;
-  }
-
-  .dq-input {
-    min-height: 28px;
-    padding: 2px 6px;
-    font-size: 0.76rem;
-  }
-
-  .hero-card {
-    padding: 3px 6px;
-  }
-
-  .hero-thumb-box {
-    width: 28px;
-    height: 28px;
-  }
-
-  .hero-thumb-img {
-    width: 24px;
-    height: 24px;
-  }
-
-  #startAdventureBtn {
-    min-height: 32px;
-    padding: 4px 10px;
-    font-size: 0.82rem;
-  }
-
-  .lobby-secondary-actions .dq-btn {
-    min-height: 28px;
-    padding: 3px 8px;
-    font-size: 0.72rem;
-  }
-
-  .dialog-portrait-wrap {
-    width: 54px;
-    height: 54px;
-  }
-
-  .dialog-box {
-    padding: 8px 12px;
-    min-height: 82px;
+  .lobby-row {
     gap: 5px;
   }
 
+  .lobby-label {
+    font-size: 0.68rem;
+    margin-bottom: 1px;
+  }
+
+  label[for="roomCodeInput"] {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dq-input {
+    min-height: 26px;
+    padding: 2px 6px;
+    font-size: 0.74rem;
+  }
+
+  .hero-card {
+    padding: 2px 6px;
+  }
+
+  .hero-thumb-box {
+    width: 26px;
+    height: 26px;
+  }
+
+  .hero-thumb-img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hero-card-title {
+    font-size: 0.74rem;
+  }
+
+  #startAdventureBtn {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 0.8rem;
+  }
+
+  .lobby-secondary-actions {
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+
+  .lobby-secondary-actions .dq-btn {
+    min-height: 26px;
+    padding: 2px 6px;
+    font-size: 0.7rem;
+  }
+
+  .dialog-overlay {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-height: calc(100% - 16px);
+  }
+
+  .dialog-portrait-wrap {
+    width: 46px;
+    height: 46px;
+    padding: 2px;
+  }
+
+  .dialog-box {
+    padding: 6px 10px;
+    min-height: 68px;
+    gap: 4px;
+  }
+
   .dialog-text {
-    font-size: 0.92rem;
-    line-height: 1.55;
+    font-size: 0.84rem;
+    line-height: 1.42;
+  }
+
+  .dialog-footer {
+    padding-top: 4px;
+    gap: 4px 8px;
+  }
+
+  .dialog-speed-btn,
+  .dialog-tts-btn {
+    min-height: 30px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+  }
+
+  /* 戰鬥全階段一屏化 (menu / items / attack_anim / quiz / feedback / victory) */
+  .battle-overlay {
+    padding: 4px 6px;
+    gap: 4px;
+    overflow: hidden;
+    justify-content: space-between;
   }
 
   .monster-stage {
-    min-height: 68px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 0;
+    padding: 2px 4px;
+  }
+
+  .monster-name {
+    font-size: 0.86rem;
+  }
+
+  .monster-hp-bar {
+    width: 110px;
+    height: 8px;
   }
 
   .monster-canvas {
-    width: 66px;
-    height: 66px;
+    width: 50px;
+    height: 50px;
   }
 
+  .battle-log-box {
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    line-height: 1.28;
+  }
+
+  .battle-menu-grid {
+    gap: 4px;
+  }
+
+  .dq-cmd-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
+
+  /* phase: 'attack_anim' */
+  .battle-overlay:has(.battle-fx-stage) .monster-stage {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 90px;
+  }
+
+  .battle-overlay:has(.battle-fx-stage) .battle-log-box {
+    display: none;
+  }
+
+  .battle-overlay:has(.battle-fx-stage) .monster-canvas {
+    width: 46px;
+    height: 46px;
+    margin-right: 12px;
+    margin-top: 2px;
+  }
+
+  .attack-cutin-banner {
+    padding: 3px 10px 3px 6px;
+    max-height: 58px;
+    bottom: 4px;
+  }
+
+  .attack-cutin-portrait {
+    width: 40px;
+    height: 40px;
+  }
+
+  .attack-cutin-move {
+    font-size: 0.88rem;
+  }
+
+  .attack-cutin-tier {
+    font-size: 0.68rem;
+    padding: 1px 7px;
+  }
+
+  .attack-sprint-hero {
+    width: 36px;
+    height: 36px;
+  }
+
+  .damage-float {
+    top: 28px;
+    right: 10px;
+    font-size: 1.05rem;
+  }
+
+  .damage-float.is-crit {
+    font-size: 1.18rem;
+  }
+
+  /* phase: 'quiz' / 'feedback' / 'victory' / 'items' */
   .battle-overlay:has(.battle-quiz-panel) .battle-log-box {
     display: none;
   }
 
   .battle-overlay:has(.battle-quiz-panel) .monster-stage {
-    min-height: 40px;
+    min-height: 30px;
     gap: 4px 8px;
-    padding: 2px 4px;
-  }
-
-  .battle-overlay:has(.battle-quiz-panel) .monster-name {
-    font-size: 0.86rem;
+    padding: 1px 4px;
   }
 
   .battle-overlay:has(.battle-quiz-panel) .monster-hp-bar {
@@ -2318,29 +2483,18 @@ select {
   }
 
   .battle-overlay:has(.battle-quiz-panel) .monster-canvas {
-    width: 34px;
-    height: 34px;
-  }
-
-  .battle-overlay:has(.battle-fx-stage) .monster-stage {
-    min-height: 120px;
-  }
-
-  .battle-overlay:has(.battle-fx-stage) .monster-canvas {
-    width: 58px;
-    height: 58px;
-    margin-right: 14px;
-    margin-top: 4px;
+    width: 32px;
+    height: 32px;
   }
 
   .battle-quiz-panel {
-    padding: 5px 8px;
-    gap: 4px;
+    padding: 4px 8px;
+    gap: 3px;
   }
 
   .battle-quiz-panel > div[style*="border:1px"] {
-    padding: 3px 7px !important;
-    font-size: 0.72rem !important;
+    padding: 2px 6px !important;
+    font-size: 0.7rem !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2352,69 +2506,43 @@ select {
   }
 
   .speed-meter-head {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
   }
 
   .speed-meter-track {
-    height: 5px;
+    height: 4px;
   }
 
   .battle-overlay:has(.battle-quiz-panel) .quiz-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
   }
 
   .dq-option-btn {
-    min-height: 30px;
-    padding: 4px 7px;
-    font-size: 0.74rem;
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 0.72rem;
     line-height: 1.2;
   }
 
   .battle-quiz-panel .dq-btn {
-    min-height: 28px;
-    padding: 3px 8px;
-    font-size: 0.72rem;
+    min-height: 26px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
   }
 
   .quiz-question {
-    font-size: 0.82rem;
-    line-height: 1.28;
+    font-size: 0.8rem;
+    line-height: 1.25;
   }
 
-  .battle-log-box {
+  .explanation-box {
     padding: 4px 8px;
-    font-size: 0.76rem;
-  }
-
-  .attack-cutin-banner {
-    padding: 4px 12px 4px 8px;
+    font-size: 0.74rem;
+    line-height: 1.28;
     max-height: 76px;
-  }
-
-  .attack-cutin-portrait {
-    width: 50px;
-    height: 50px;
-  }
-
-  .attack-cutin-move {
-    font-size: 0.96rem;
-  }
-
-  .attack-sprint-hero {
-    width: 42px;
-    height: 42px;
-  }
-
-  .damage-float {
-    top: 34px;
-    right: 10px;
-    font-size: 1.1rem;
-  }
-
-  .damage-float.is-crit {
-    font-size: 1.25rem;
+    overflow-y: auto;
   }
 
   .toast-container {
