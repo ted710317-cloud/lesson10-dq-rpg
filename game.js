@@ -1440,9 +1440,10 @@
 
   /* ---------- 移動與地圖互動 ---------- */
   function getAnalogStepDuration(mag) {
-    const DEADZONE = 0.20;
+    const DEADZONE = 0.25;
     const t = Math.min(1, Math.max(0, (mag - DEADZONE) / (1 - DEADZONE)));
-    return Math.round(185 - t * 70); // 輕推慢走 185ms/格，推到底快跑 115ms/格
+    const eased = t * t; // 平方平滑曲線：前半段細膩微調，推滿才加速
+    return Math.round(310 - eased * 125); // 微調慢走 310ms/格，推到底快跑 185ms/格
   }
 
   function startStep(dir, customDurationMs, startOverrideMs) {
@@ -3447,22 +3448,35 @@
 
       analogKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
       const mag = maxR > 0 ? dist / maxR : 0;
-      const DEADZONE = 0.20;
+      const DEADZONE = 0.25;
 
       if (mag < DEADZONE) {
         state.heldDir = null;
         state.analogMagnitude = 0;
         state.analogSecondaryDir = null;
         setActiveDirIndicator(null, null);
-        if (analogPill) analogPill.textContent = '🕹️ 輕推慢走・推滿快跑';
+        if (analogPill) analogPill.textContent = '🕹️ 輕推微調・推滿快跑';
         return;
       }
 
       const normX = maxR > 0 ? dx / maxR : 0;
       const normY = maxR > 0 ? dy / maxR : 0;
-      const dir = Math.abs(dx) >= Math.abs(dy)
-        ? (dx >= 0 ? 'right' : 'left')
-        : (dy >= 0 ? 'down' : 'up');
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      let dir;
+      if (state.heldDir === 'left' || state.heldDir === 'right') {
+        dir = absY > absX * 1.28
+          ? (dy >= 0 ? 'down' : 'up')
+          : (dx >= 0 ? 'right' : 'left');
+      } else if (state.heldDir === 'up' || state.heldDir === 'down') {
+        dir = absX > absY * 1.28
+          ? (dx >= 0 ? 'right' : 'left')
+          : (dy >= 0 ? 'down' : 'up');
+      } else {
+        dir = absX >= absY
+          ? (dx >= 0 ? 'right' : 'left')
+          : (dy >= 0 ? 'down' : 'up');
+      }
       let secDir = null;
       if (dir === 'left' || dir === 'right') {
         if (Math.abs(normY) > 0.22) secDir = normY >= 0 ? 'down' : 'up';
@@ -3476,7 +3490,7 @@
       setActiveDirIndicator(dir, secDir);
 
       const dirLabels = { up: '↑ 向上', down: '↓ 向下', left: '← 向左', right: '→ 向右' };
-      const speedTag = mag >= 0.78 ? '快跑' : '慢走';
+      const speedTag = mag >= 0.85 ? '快跑' : (mag >= 0.52 ? '穩走' : '微調');
       if (analogPill) analogPill.textContent = dirLabels[dir] + ' · ' + speedTag;
 
       if (state.started && !state.moving && !state.dialog && !state.battle && !state.modalType) {
