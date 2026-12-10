@@ -742,7 +742,11 @@
     const hdNpcFiles = {
       npc_herdboy: 'npc-herdboy.png',
       npc_farmer: 'npc-farmer.png',
-      npc_wife: 'npc-wife.png'
+      npc_wife: 'npc-wife.png',
+      npc_guard: 'npc-guard.png',
+      npc_friend: 'npc-friend.png',
+      npc_child: 'npc-child.png',
+      npc_supplier: 'npc-supplier.png'
     };
     Object.keys(hdNpcFiles).forEach(function (k) {
       const fname = hdNpcFiles[k];
@@ -752,6 +756,27 @@
       });
       preloadSingleHdImage('./assets/sprites/' + fname, function (img) {
         state.hd.npcSprites[k] = img;
+      });
+    });
+
+    const hdMonsterFiles = {
+      slime: 'monster-slime.png',
+      bat: 'monster-bat.png',
+      farm_spirit: 'monster-farm-spirit.png',
+      twin_golem: 'monster-twin-golem.png',
+      boss_chrysanthemum: 'monster-boss-chrysanthemum.png',
+      yan_ou_golem: 'monster-yan-ou-golem.png',
+      boss_jiangcun: 'monster-boss-jiangcun.png'
+    };
+    Object.keys(hdMonsterFiles).forEach(function (k) {
+      const fname = hdMonsterFiles[k];
+      preloadSingleHdImage('./assets/' + fname, function (img) {
+        state.hd.monsterPortraits[k] = img;
+        if (state.phase === 'battle') renderBattleOverlay();
+        if (state.phase === 'modal' && state.modalType === 'notebook' && state.notebookTab === 'codex') renderModal();
+      });
+      preloadSingleHdImage('./assets/sprites/' + fname, function (img) {
+        state.hd.monsterSprites[k] = img;
       });
     });
   }
@@ -2180,14 +2205,17 @@
       const mList = (state.data && state.data.monsters) || [];
       const mon = mList.find(function (x) { return x.id === pid; });
       if (mon) {
+        const mKey = mon.spriteKey || mon.id;
+        const hdSpr = state.hd.monsterSprites[mon.id] || state.hd.monsterSprites[mKey];
         const thumb = getMonsterThumbSrc(mon);
-        if (thumb) {
+        const sprintSrc = (hdSpr && hdSpr.src) || thumb;
+        if (sprintSrc) {
           return {
             id: mon.id,
             name: mon.name,
             isMonster: true,
-            sprintSrc: thumb,
-            portraitSrc: thumb,
+            sprintSrc: sprintSrc,
+            portraitSrc: thumb || sprintSrc,
             subLabel: '+5 🐾 召喚助陣'
           };
         }
