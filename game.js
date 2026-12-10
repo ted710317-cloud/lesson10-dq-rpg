@@ -377,17 +377,24 @@
     },
 
     playHeroAttack: function (tier) {
+      // t = 0s：衝刺破風起手音
+      this.tone(240, 0.08, 'triangle', 0.055, 0);
+      this.tone(360, 0.09, 'triangle', 0.055, 0.07);
+      // t = 0.48s：對齊 CSS 衝刺命中時刻播放打擊命中／暴擊升調音
+      const impactDelay = 0.48;
       if (tier === 'crit') {
-        this.tone(523.25, 0.06, 'square', 0.07, 0);
-        this.tone(659.25, 0.06, 'square', 0.07, 0.05);
-        this.tone(783.99, 0.08, 'square', 0.07, 0.10);
-        this.tone(1046.5, 0.18, 'triangle', 0.08, 0.16);
+        this.tone(523.25, 0.06, 'square', 0.07, impactDelay);
+        this.tone(659.25, 0.06, 'square', 0.07, impactDelay + 0.05);
+        this.tone(783.99, 0.08, 'square', 0.07, impactDelay + 0.10);
+        this.tone(1046.5, 0.18, 'triangle', 0.08, impactDelay + 0.16);
       } else if (tier === 'fast') {
-        this.tone(440, 0.06, 'square', 0.065, 0);
-        this.tone(659.25, 0.08, 'square', 0.065, 0.05);
-        this.tone(880, 0.14, 'triangle', 0.07, 0.11);
+        this.tone(440, 0.06, 'square', 0.065, impactDelay);
+        this.tone(659.25, 0.08, 'square', 0.065, impactDelay + 0.05);
+        this.tone(880, 0.14, 'triangle', 0.07, impactDelay + 0.11);
       } else {
-        this.playHit();
+        this.tone(440, 0.06, 'square', 0.06, impactDelay);
+        this.tone(660, 0.08, 'square', 0.06, impactDelay + 0.05);
+        this.tone(880, 0.14, 'square', 0.06, impactDelay + 0.11);
       }
     },
 
@@ -2169,7 +2176,7 @@
           '<span class="monster-name">' + escapeHtml(m.name) + '</span>' +
           '<span class="zone-pill">HP ' + b.mHp + ' / ' + b.mMaxHp + '</span>' +
         '</div>' +
-        '<div class="monster-hp-bar"><div class="monster-hp-trail" id="monsterHpTrail" style="width:' + trailStartPct + '%;"></div><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
+        '<div class="monster-hp-bar"><div class="monster-hp-trail" id="monsterHpTrail" style="width:' + trailStartPct + '%;"></div><div class="monster-hp-fill" id="monsterHpFill" style="width:' + trailStartPct + '%;"></div></div>' +
         '<canvas id="battleMonsterCanvas" class="monster-canvas' + monsterHitCls + '" width="256" height="256"></canvas>' +
         fxHtml +
       '</div>' +
@@ -2181,7 +2188,9 @@
     }
     if (b.phase === 'attack_anim' && trailStartPct !== mHpPct) {
       requestAnimationFrame(function () {
+        const fillEl = document.getElementById('monsterHpFill');
         const trailEl = document.getElementById('monsterHpTrail');
+        if (fillEl) fillEl.style.width = mHpPct + '%';
         if (trailEl) trailEl.style.width = mHpPct + '%';
       });
     }
@@ -2281,7 +2290,7 @@
         if (!state.battle || state.battle.phase !== 'attack_anim') return;
         state.battle.phase = 'feedback';
         renderBattleOverlay();
-      }, 820);
+      }, 1850);
       return;
     } else {
       AudioEngine.playWrong();
