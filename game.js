@@ -765,6 +765,7 @@
       farm_spirit: 'monster-farm-spirit.png',
       twin_golem: 'monster-twin-golem.png',
       boss_chrysanthemum: 'monster-boss-chrysanthemum.png',
+      jiang_slime: 'monster-jiang-slime.png',
       yan_ou_golem: 'monster-yan-ou-golem.png',
       boss_jiangcun: 'monster-boss-jiangcun.png'
     };
