@@ -1100,6 +1100,54 @@ select {
   border-color: var(--dq-gold-bright);
 }
 
+/* 進區詩句浮動橫幅（置於 .game-viewport 內上方，不佔地圖空間） */
+.zone-verse-toast {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  border: 1.5px solid var(--dq-gold-bright);
+  background: rgba(11, 14, 20, 0.86);
+  padding: 5px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zone-verse-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.zone-verse-couplet {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(217, 155, 38, 0.22);
+  border: 1px solid var(--dq-gold-bright);
+  color: var(--dq-gold-bright);
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.zone-verse-line {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #FAF6EE;
+  letter-spacing: 0.08em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* 對話窗覆蓋層（慢速邊玩邊讀控制列） */
 .dialog-overlay {
   position: absolute;
@@ -1550,6 +1598,69 @@ select {
   color: #7FE6DC;
 }
 
+.damage-float-sub {
+  position: absolute;
+  right: 16px;
+  left: auto;
+  top: 76px;
+  z-index: 7;
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #FFE484;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  animation: dmg-pop-float 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.62s both;
+}
+
+/* 召喚助戰法陣、鏡像衝刺與文心筆鋒蓄力徽章 */
+.summon-magic-ring {
+  position: absolute;
+  left: 34%;
+  bottom: 4px;
+  width: 68px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--dq-gold-bright);
+  background: radial-gradient(ellipse at center, rgba(245, 198, 59, 0.38) 0%, rgba(217, 155, 38, 0.08) 70%, transparent 100%);
+  box-shadow: 0 0 14px rgba(245, 198, 59, 0.72), inset 0 0 8px rgba(255, 255, 255, 0.4);
+  z-index: 2;
+  pointer-events: none;
+  animation: summon-ring-pulse 1.35s ease-out both;
+}
+
+.summon-ally-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 198, 59, 0.2);
+  border: 1px solid rgba(245, 198, 59, 0.75);
+  color: #FFE89A;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.attack-sprint-hero.is-monster-ally {
+  transform: scaleX(-1);
+  animation: hero-sprint-lunge-ally 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.battle-brush-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(217, 155, 38, 0.24);
+  border: 1.5px solid var(--dq-gold-bright);
+  color: var(--dq-gold-bright);
+  font-size: 0.78rem;
+  font-weight: 800;
+  align-self: center;
+}
+
 /* 答題聚氣計時條 (.speed-meter-wrap) */
 .speed-meter-wrap {
   display: flex;
@@ -1780,6 +1891,177 @@ select {
 .clue-card { padding: 12px 14px; border-radius: 12px; background: var(--tang-paper); color: var(--tang-ink); border: 2px solid #D9CBB2; }
 .clue-card.is-locked { background: #161C26; color: rgba(248, 246, 238, 0.58); border-color: rgba(248, 246, 238, 0.25); border-style: dashed; }
 .clue-title { font-family: var(--font-serif); font-weight: 700; font-size: 1.06rem; color: var(--tang-bamboo-dark); margin-bottom: 4px; }
+
+/* 👾 詩靈圖鑑分頁與考題複習卡片 */
+.codex-partner-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(217, 155, 38, 0.14);
+  border: 1.5px solid var(--dq-gold);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.codex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #141B25;
+  border: 2px solid rgba(248, 246, 238, 0.25);
+  color: var(--dq-border);
+}
+
+.codex-card.is-captured {
+  background: linear-gradient(180deg, #1B2533 0%, #121822 100%);
+  border-color: var(--dq-gold-bright);
+  box-shadow: 0 4px 14px rgba(217, 155, 38, 0.16);
+}
+
+.codex-card.is-locked {
+  background: #11161E;
+  border-style: dashed;
+  border-color: rgba(248, 246, 238, 0.22);
+  color: rgba(248, 246, 238, 0.6);
+}
+
+.codex-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.codex-thumb-box {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #0B0E14;
+  border: 1.5px solid rgba(248, 246, 238, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.codex-thumb-box img,
+.codex-thumb-box canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.codex-thumb-box .is-silhouette {
+  filter: brightness(0.16) contrast(1.4);
+}
+
+.codex-card-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.codex-title {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--dq-gold-bright);
+}
+
+.codex-zone {
+  font-size: 0.8rem;
+  color: rgba(248, 246, 238, 0.78);
+}
+
+.codex-status-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(76, 217, 123, 0.18);
+  border: 1px solid var(--dq-success);
+  color: #D1FAE5;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.codex-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.codex-actions .dq-btn {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+}
+
+.codex-partner-btn.is-active {
+  border-color: var(--dq-gold-bright);
+  background: rgba(245, 198, 59, 0.24);
+  color: var(--dq-gold-bright);
+  box-shadow: 0 0 0 2px rgba(245, 198, 59, 0.28);
+}
+
+.codex-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(248, 246, 238, 0.25);
+}
+
+.codex-q-item {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(11, 14, 20, 0.68);
+  border: 1px solid rgba(248, 246, 238, 0.22);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.codex-q-item.is-missed {
+  border-color: rgba(224, 79, 62, 0.75);
+  background: rgba(201, 74, 56, 0.14);
+}
+
+.codex-missed-tag {
+  display: inline-flex;
+  width: fit-content;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--tang-cinnabar);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
 
 .teacher-modal { max-width: 900px; }
 .speedrun-table { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 18px; }
@@ -2016,6 +2298,21 @@ select {
   48% { opacity: 1; transform: translateX(84px) scale(1.14) rotate(5deg); }
   78% { opacity: 1; transform: translateX(46px) scale(1); }
   100% { opacity: 0; transform: translateX(36px) scale(0.96); }
+}
+
+@keyframes hero-sprint-lunge-ally {
+  0% { opacity: 0; transform: translateX(-28px) scaleX(-1) scale(0.95); }
+  20% { opacity: 1; transform: translateX(0px) scaleX(-1) scale(1.02); }
+  48% { opacity: 1; transform: translateX(84px) scaleX(-1) scale(1.14) rotate(-5deg); }
+  78% { opacity: 1; transform: translateX(46px) scaleX(-1) scale(1); }
+  100% { opacity: 0; transform: translateX(36px) scaleX(-1) scale(0.96); }
+}
+
+@keyframes summon-ring-pulse {
+  0% { opacity: 0; transform: scale(0.45); }
+  25% { opacity: 1; transform: scale(1.08); }
+  75% { opacity: 0.92; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.15); }
 }
 
 @keyframes slash-sweep {
@@ -2415,6 +2712,22 @@ select {
     line-height: 1.28;
   }
 
+  .zone-verse-toast {
+    top: 6px;
+    padding: 3px 12px;
+    font-size: 0.78rem;
+    gap: 6px;
+  }
+
+  .zone-verse-couplet {
+    font-size: 0.68rem;
+    padding: 1px 6px;
+  }
+
+  .zone-verse-line {
+    font-size: 0.82rem;
+  }
+
   .battle-menu-grid {
     gap: 4px;
   }
@@ -2476,6 +2789,22 @@ select {
 
   .damage-float.is-crit {
     font-size: 1.18rem;
+  }
+
+  .damage-float-sub {
+    top: 56px;
+    right: 10px;
+    font-size: 0.78rem;
+  }
+
+  .summon-magic-ring {
+    width: 52px;
+    height: 20px;
+  }
+
+  .battle-brush-badge {
+    padding: 1px 8px;
+    font-size: 0.68rem;
   }
 
   /* phase: 'quiz' / 'feedback' / 'victory' / 'items' */

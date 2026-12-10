@@ -479,11 +479,16 @@
     maxHp: 100,
     mp: 30,
     maxMp: 30,
-    items: { jishu_riceball: 2, bamboo_pouch: 2 },
+    items: { jishu_riceball: 2, bamboo_pouch: 2, wenxin_brush: 0 },
     cluesFound: {},       // { clue_1: true, ... }
+    stelesRead: {},       // { stele_gu_poem: true, ... }
     monstersDefeated: {}, // { slime: true, ... }
     answeredQIds: {},     // { slime_q1: true, ... }
     askedQIds: {},        // { slime_q1: true, ... } 已出過題目，避免重複抽題
+    wrongQIds: {},        // { slime_q1: true, ... } 曾答錯題目（供詩靈圖鑑標記）
+    summonPartnerId: 'zhen', // 'zhen' | 'self' | monsterId
+    codexOpenId: null,
+    lastZoneId: null,
     wrongCount: 0,
 
     // UI 覆蓋層狀態
@@ -873,9 +878,31 @@
     fillRect(24, 14, 25, 14, T.PLAZA);
     grid[14][23] = T.PATH;
 
+    // 第二大關 2 座國學常識石碑（不擋路）
+    grid[3][13] = T.STELE;
+    grid[13][20] = T.STELE;
+
     state.map = grid;
 
     state.interactables = [
+      {
+        id: 'j_stele_rhyme',
+        steleId: 'j_stele_rhyme',
+        x: 13,
+        y: 3,
+        spriteKey: null,
+        zone: '堂上燕・水中鷗水畔',
+        name: '七言律詩首句入韻碑'
+      },
+      {
+        id: 'j_stele_compare',
+        steleId: 'j_stele_compare',
+        x: 20,
+        y: 13,
+        spriteKey: null,
+        zone: '江村送糧渡口',
+        name: '盛唐雙律詩風對照碑'
+      },
       {
         id: 'j_clue_1_stele',
         clueId: 'j_clue_1',
@@ -1065,10 +1092,52 @@
     fillRect(30, 5, 30, 6, T.TREE);
     fillRect(29, 4, 29, 7, T.PATH);
 
+    // 第一大關 4 座國學常識石碑（不擋路）
+    grid[21][4] = T.STELE;
+    grid[10][16] = T.STELE;
+    grid[15][33] = T.STELE;
+    grid[5][36] = T.STELE;
+
     state.map = grid;
 
     // 互動線索物件與 NPC 定義（嚴格依 1 ➔ 2 ➔ 3 ➔ 4 詩句順序排列）
     state.interactables = [
+      {
+        id: 'stele_gu_poem',
+        steleId: 'stele_gu_poem',
+        x: 4,
+        y: 21,
+        spriteKey: null,
+        zone: '襄陽城中央廣場',
+        name: '近體詩《絕句 vs 律詩》碑'
+      },
+      {
+        id: 'stele_guyin',
+        steleId: 'stele_guyin',
+        x: 16,
+        y: 10,
+        spriteKey: null,
+        zone: '村邊綠樹林',
+        name: '葉韻古音「斜 ㄒㄧㄚˊ」碑'
+      },
+      {
+        id: 'stele_duizhang',
+        steleId: 'stele_duizhang',
+        x: 33,
+        y: 15,
+        spriteKey: null,
+        zone: '農莊開軒木屋',
+        name: '律詩對仗四字訣碑'
+      },
+      {
+        id: 'stele_jiedai',
+        steleId: 'stele_jiedai',
+        x: 36,
+        y: 5,
+        spriteKey: null,
+        zone: '重陽菊花田',
+        name: '詩歌修辭「借代」石碑'
+      },
       {
         id: 'clue_1_npc',
         clueId: 'clue_1',
@@ -1327,9 +1396,10 @@
         drawEntityWithShadow(npcImg, nx, ny, drawSize, drawSize, sy + DRAW_TILE - 4, Math.round(DRAW_TILE * 0.3), 0);
       }
 
-      // 尚未收集的線索或破關後的老友顯示閃光提示
+      // 尚未收集的線索、未讀國學石碑或破關後的老友顯示閃光提示
       const finalBossId = state.chapter === 2 ? 'boss_jiangcun' : 'boss_chrysanthemum';
       const needSparkle = (it.clueId && !state.cluesFound[it.clueId]) ||
+        (it.steleId && !state.stelesRead[it.steleId]) ||
         (it.isFriend && state.monstersDefeated[finalBossId] && state.status !== 'cleared');
       if (needSparkle && state.sprites.tiles.sparkle) {
         const bobY = sparklePhase ? -6 : 0;
@@ -1436,6 +1506,26 @@
       ctx.shadowBlur = 0;
     });
     ctx.restore();
+
+    // 6. 局部微粒子氛圍（無陣列配置，純數學座標繪製）
+    const curZ = getZoneInfo(state.px, state.py);
+    ctx.save();
+    for (let i = 0; i < 6; i += 1) {
+      const seed = i * 107;
+      const px = ((nowMs * (0.025 + i * 0.004) + seed * 3) % (CANVAS_W + 20)) - 10;
+      const py = ((nowMs * (0.018 + i * 0.003) + seed * 5 + Math.sin(nowMs * 0.002 + i) * 18) % (CANVAS_H + 20)) - 10;
+      if (curZ.id === 'zone4') {
+        ctx.fillStyle = 'rgba(245, 198, 59, 0.55)';
+        ctx.fillRect(Math.round(px), Math.round(py), 5, 4);
+      } else if (curZ.id === 'jc_zone1' || curZ.id === 'jc_zone2') {
+        ctx.fillStyle = 'rgba(130, 224, 214, 0.45)';
+        ctx.fillRect(Math.round(px), Math.round(py), 6, 3);
+      } else {
+        ctx.fillStyle = 'rgba(128, 214, 150, 0.42)';
+        ctx.fillRect(Math.round(px), Math.round(py), 5, 3);
+      }
+    }
+    ctx.restore();
   }
 
   /* ---------- 移動與地圖互動 ---------- */
@@ -1503,6 +1593,47 @@
     };
   }
 
+  let zoneVerseTimer = null;
+
+  function showZoneVerseBanner(z) {
+    if (!z || z.id === state.lastZoneId) return;
+    state.lastZoneId = z.id;
+    const map = state.chapter === 2
+      ? {
+          jc_zone1: { couplet: '📜 首聯', line: '清江一曲抱村流，長夏江村事事幽' },
+          jc_zone2: { couplet: '📜 頷聯', line: '自去自來堂上燕，相親相近水中鷗' },
+          jc_zone3: { couplet: '📜 頸聯', line: '老妻畫紙為棋局，稚子敲針作釣鉤' },
+          jc_zone4: { couplet: '📜 尾聯', line: '但有故人供祿米，微軀此外更何求' }
+        }
+      : {
+          city: { couplet: '📜 首聯', line: '故人具雞黍，邀我至田家' },
+          zone1: { couplet: '📜 首聯', line: '故人具雞黍，邀我至田家' },
+          zone2: { couplet: '📜 頷聯', line: '綠樹村邊合，青山郭外斜（ㄒㄧㄚˊ）' },
+          zone3: { couplet: '📜 頸聯', line: '開軒面場圃，把酒話桑麻' },
+          zone4: { couplet: '📜 尾聯', line: '待到重陽日，還來就菊花' }
+        };
+    const info = map[z.id];
+    if (!info) return;
+    const viewport = document.querySelector('.game-viewport');
+    if (!viewport) return;
+    let banner = document.getElementById('zoneVerseToast');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'zoneVerseToast';
+      banner.className = 'zone-verse-toast';
+      viewport.appendChild(banner);
+    }
+    banner.innerHTML = '<span class="zone-verse-couplet">' + escapeHtml(info.couplet) + '</span>' +
+      '<span class="zone-verse-line">' + escapeHtml(info.line) + '</span>';
+    banner.classList.remove('is-visible');
+    void banner.offsetWidth;
+    banner.classList.add('is-visible');
+    if (zoneVerseTimer) clearTimeout(zoneVerseTimer);
+    zoneVerseTimer = setTimeout(function () {
+      if (banner) banner.classList.remove('is-visible');
+    }, 2200);
+  }
+
   function finishStep(nowMs, overshoot) {
     if (!state.moving) return;
     state.px = state.moving.toX;
@@ -1513,6 +1644,7 @@
     // 草叢暗雷遇敵（僅在該區對應怪物尚未擊敗時觸發，避免拖慢 20 分鐘節奏）
     const tile = state.map[state.py][state.px];
     const z = getZoneInfo(state.px, state.py);
+    showZoneVerseBanner(z);
     if (tile === T.TALL_GRASS && z.monsterId && !state.monstersDefeated[z.monsterId]) {
       state.grassSteps += 1;
       if (state.grassSteps >= GRASS_ENCOUNTER_STEPS) {
@@ -1569,6 +1701,27 @@
         return;
       }
       triggerGameClear();
+      return;
+    }
+
+    if (inter.steleId) {
+      const stele = (state.data.knowledgeSteles || []).find(function (s) { return s.id === inter.steleId; });
+      if (!stele) return;
+      const alreadyRead = !!state.stelesRead[stele.id];
+      const lines = (stele.dialogues || []).slice();
+      if (!alreadyRead) {
+        lines.push('🖌️ 【獲得道具】讀懂國學石碑，獲得「文心筆鋒 (+15 攻)」×1！');
+      }
+      openDialog(stele.title || inter.name, lines, function () {
+        if (!alreadyRead) {
+          state.stelesRead[stele.id] = true;
+          state.items.wenxin_brush = (state.items.wenxin_brush || 0) + 1;
+          AudioEngine.playClue();
+          showToast('🖌️ 讀懂國學石碑！獲得「文心筆鋒 (+15 攻)」×1！');
+          saveAndSyncPlayer();
+          updateHud();
+        }
+      }, null);
       return;
     }
 
@@ -1997,6 +2150,94 @@
     '</svg>';
   }
 
+  function getMonsterThumbSrc(m) {
+    if (!m) return '';
+    const mKey = m.spriteKey || m.id;
+    const hdImg = state.hd.monsterPortraits[m.id] || state.hd.monsterPortraits[mKey];
+    if (hdImg && hdImg.src) return hdImg.src;
+    const spr = state.sprites.monsters[mKey] || state.sprites.monsters[m.id];
+    if (spr && typeof spr.toDataURL === 'function') {
+      try { return spr.toDataURL('image/png'); } catch (_e) {}
+    }
+    return '';
+  }
+
+  function getActiveSummonPartner() {
+    const pid = state.summonPartnerId || 'zhen';
+    if (pid === 'self') return null;
+    if (pid === 'zhen') {
+      if (state.heroId === 'zhen') return null;
+      return {
+        id: 'zhen',
+        name: '朕老師',
+        isMonster: false,
+        sprintSrc: './assets/sprites/hero-zhen-right.png',
+        portraitSrc: './assets/hero-zhen-portrait.png',
+        subLabel: '+5 ✨ 師徒合擊'
+      };
+    }
+    if (state.monstersDefeated[pid]) {
+      const mList = (state.data && state.data.monsters) || [];
+      const mon = mList.find(function (x) { return x.id === pid; });
+      if (mon) {
+        const thumb = getMonsterThumbSrc(mon);
+        if (thumb) {
+          return {
+            id: mon.id,
+            name: mon.name,
+            isMonster: true,
+            sprintSrc: thumb,
+            portraitSrc: thumb,
+            subLabel: '+5 🐾 召喚助陣'
+          };
+        }
+      }
+    }
+    if (state.heroId !== 'zhen') {
+      return {
+        id: 'zhen',
+        name: '朕老師',
+        isMonster: false,
+        sprintSrc: './assets/sprites/hero-zhen-right.png',
+        portraitSrc: './assets/hero-zhen-portrait.png',
+        subLabel: '+5 ✨ 師徒合擊'
+      };
+    }
+    return null;
+  }
+
+  function prepareQuestionShuffle(b, q) {
+    if (!b || !q || !Array.isArray(q.options)) {
+      if (b) {
+        b.shuffledOptions = [];
+        b.correctDisplayId = q ? q.answer : 'A';
+        b.correctDisplayText = '';
+      }
+      return;
+    }
+    const labels = ['A', 'B', 'C', 'D'];
+    const pool = q.options.map(function (o) {
+      return { origId: o.id, text: o.text, isCorrect: o.id === q.answer };
+    });
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    b.shuffledOptions = pool.map(function (item, idx) {
+      return {
+        id: labels[idx] || String(idx + 1),
+        origId: item.origId,
+        text: item.text,
+        isCorrect: item.isCorrect
+      };
+    });
+    const correctOpt = b.shuffledOptions.find(function (o) { return o.isCorrect; });
+    b.correctDisplayId = correctOpt ? correctOpt.id : q.answer;
+    b.correctDisplayText = correctOpt ? correctOpt.text : '';
+  }
+
   function startBattle(monsterId) {
     const monster = (state.data.monsters || []).find(function (m) { return m.id === monsterId; });
     if (!monster) return;
@@ -2010,17 +2251,22 @@
     state.moving = null;
 
     const maxHp = Number(monster.hp || 100);
+    const firstQ = pickNextBattleQuestion(monster, null);
     state.battle = {
       monster: monster,
       mHp: maxHp,
       mMaxHp: maxHp,
       prevHpPct: 100,
-      currentQuestion: pickNextBattleQuestion(monster, null),
+      currentQuestion: firstQ,
+      shuffledOptions: [],
+      correctDisplayId: firstQ ? firstQ.answer : 'A',
+      correctDisplayText: '',
       lastQId: null,
       phase: 'menu', // 'menu' | 'quiz' | 'items' | 'attack_anim' | 'feedback' | 'victory' | 'defeat'
       logText: monster.introLine,
       eliminatedOpts: [],
       hintText: '',
+      brushBoostActive: false,
       lastFeedback: null,
       lastDamage: 0,
       lastSpeedTier: 'steady',
@@ -2030,6 +2276,7 @@
       quizActiveSince: null,
       hitAnim: false
     };
+    prepareQuestionShuffle(state.battle, firstQ);
 
     renderBattleOverlay();
   }
@@ -2080,11 +2327,13 @@
     } else if (b.phase === 'items') {
       const rice = Number(state.items.jishu_riceball || 0);
       const pouch = Number(state.items.bamboo_pouch || 0);
+      const brush = Number(state.items.wenxin_brush || 0);
       bodyHtml = '<div class="battle-quiz-panel dq-window">' +
         '<div style="font-weight:700;color:var(--dq-gold-bright);">🎒 選擇要使用的隨身道具：</div>' +
         '<div class="battle-menu-grid">' +
           '<button type="button" class="dq-cmd-btn" data-use-item="jishu_riceball"' + (rice <= 0 ? ' disabled' : '') + '>🍙 雞黍飯糰（剩 ' + rice + '）｜文心 +30</button>' +
           '<button type="button" class="dq-cmd-btn" data-use-item="bamboo_pouch"' + (pouch <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 竹簡錦囊（剩 ' + pouch + '）｜耗5詩氣刪2錯項</button>' +
+          '<button type="button" class="dq-cmd-btn" data-use-item="wenxin_brush"' + (brush <= 0 || b.brushBoostActive ? ' disabled' : '') + '>🖌️ 文心筆鋒（剩 ' + brush + '）｜下次攻擊 +15</button>' +
         '</div>' +
         '<div><button type="button" class="dq-btn" data-battle-cmd="back_menu">← 返回戰鬥指令</button></div>' +
       '</div>';
@@ -2093,7 +2342,8 @@
       const hasRequiredClue = !q.requiredClueId || !!state.cluesFound[q.requiredClueId];
       const clueObj = q.requiredClueId ? (state.data.clues || []).find(function (c) { return c.id === q.requiredClueId; }) : null;
 
-      const optionsHtml = (q.options || []).map(function (opt) {
+      const displayOpts = (b.shuffledOptions && b.shuffledOptions.length) ? b.shuffledOptions : (q.options || []);
+      const optionsHtml = displayOpts.map(function (opt) {
         const isEliminated = b.eliminatedOpts.indexOf(opt.id) !== -1;
         return '<button type="button" class="dq-option-btn" data-battle-ans="' + escapeHtml(opt.id) + '"' + (isEliminated ? ' disabled style="opacity:0.35;text-decoration:line-through;"' : '') + '>' +
           '<strong>' + escapeHtml(opt.id) + '.</strong> <span>' + formatAncientHtml(opt.text) + '</span>' +
@@ -2116,7 +2366,10 @@
         '<div class="quiz-options">' + optionsHtml + '</div>' +
         '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
           '<button type="button" class="dq-btn" data-battle-cmd="back_menu">← 返回指令</button>' +
-          '<button type="button" class="dq-btn dq-btn-gold" data-use-item="bamboo_pouch"' + ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 用竹簡錦囊 (' + (state.items.bamboo_pouch || 0) + ')</button>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="dq-btn dq-btn-gold" data-use-item="wenxin_brush"' + ((state.items.wenxin_brush || 0) <= 0 || b.brushBoostActive ? ' disabled' : '') + '>' + (b.brushBoostActive ? '🖌️ 筆鋒已蓄力' : ('🖌️ 文心筆鋒 (' + (state.items.wenxin_brush || 0) + ')')) + '</button>' +
+            '<button type="button" class="dq-btn dq-btn-gold" data-use-item="bamboo_pouch"' + ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 竹簡錦囊 (' + (state.items.bamboo_pouch || 0) + ')</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
     } else if (b.phase === 'attack_anim' && b.attackAnim) {
@@ -2154,18 +2407,22 @@
       '</div>';
     }
 
+    const ally = b.attackAnim && b.attackAnim.ally;
     const fxHtml = (b.phase === 'attack_anim' && b.attackAnim)
       ? '<div class="battle-fx-stage" aria-hidden="true">' +
+          (ally ? '<div class="summon-magic-ring"></div>' : '') +
           '<div class="attack-cutin-banner theme-' + escapeHtml(b.attackAnim.heroKey) + '">' +
             '<img class="attack-cutin-portrait" src="' + escapeHtml(b.attackAnim.portraitSrc) + '" alt="">' +
             '<div class="attack-cutin-meta">' +
               '<div class="attack-cutin-move">' + escapeHtml(b.attackAnim.moveName) + '</div>' +
               '<span class="attack-cutin-tier">' + escapeHtml(b.attackAnim.tierLabel) + '</span>' +
+              (ally ? '<span class="summon-ally-pill">✨ 召喚「' + escapeHtml(ally.name) + '」出戰！</span>' : '') +
             '</div>' +
           '</div>' +
-          '<img class="attack-sprint-hero" src="' + escapeHtml(b.attackAnim.sprintSrc) + '" alt="">' +
+          '<img class="attack-sprint-hero' + (ally && ally.isMonster ? ' is-monster-ally' : '') + '" src="' + escapeHtml(ally ? ally.sprintSrc : b.attackAnim.sprintSrc) + '" alt="">' +
           buildAttackSlashSvg(b.attackAnim.heroKey) +
           '<div class="damage-float is-' + escapeHtml(b.attackAnim.tier) + '">-' + Number(b.attackAnim.dmg) + ' ' + escapeHtml(b.attackAnim.tierLabel) + '</div>' +
+          (b.attackAnim.subText ? '<div class="damage-float-sub">' + escapeHtml(b.attackAnim.subText) + '</div>' : '') +
         '</div>'
       : '';
 
@@ -2176,6 +2433,7 @@
         '<div class="monster-header">' +
           '<span class="monster-name">' + escapeHtml(m.name) + '</span>' +
           '<span class="zone-pill">HP ' + b.mHp + ' / ' + b.mMaxHp + '</span>' +
+          (b.brushBoostActive ? '<span class="battle-brush-badge">🖌️ 筆鋒蓄力 +15</span>' : '') +
         '</div>' +
         '<div class="monster-hp-bar"><div class="monster-hp-trail" id="monsterHpTrail" style="width:' + trailStartPct + '%;"></div><div class="monster-hp-fill" id="monsterHpFill" style="width:' + trailStartPct + '%;"></div></div>' +
         '<canvas id="battleMonsterCanvas" class="monster-canvas' + monsterHitCls + '" width="256" height="256"></canvas>' +
@@ -2249,34 +2507,45 @@
     pauseQuizTimer();
     state.askedQIds[q.id] = true;
     b.lastQId = q.id;
-    const isCorrect = chosenId === q.answer;
+    const targetAnsId = b.correctDisplayId || q.answer;
+    const isCorrect = chosenId === targetAnsId;
 
     if (isCorrect) {
       const atk = computeSpeedAttackInfo(elapsedMs);
       const heroMeta = getHeroAttackMeta();
       const prevHpPct = Math.max(0, Math.round((b.mHp / b.mMaxHp) * 100));
+      const brushDmg = b.brushBoostActive ? 15 : 0;
+      b.brushBoostActive = false;
+      const ally = getActiveSummonPartner();
+      const allyDmg = ally ? 5 : 0;
+      const totalDmg = atk.dmg + brushDmg + allyDmg;
+      const subParts = [];
+      if (brushDmg > 0) subParts.push('+15 🖌️文心筆鋒');
+      if (ally) subParts.push(ally.subLabel);
 
       AudioEngine.playHeroAttack(atk.tier);
       state.answeredQIds[q.id] = true;
       b.prevHpPct = prevHpPct;
-      b.mHp = Math.max(0, b.mHp - atk.dmg);
+      b.mHp = Math.max(0, b.mHp - totalDmg);
       b.hitAnim = true;
-      b.lastDamage = atk.dmg;
+      b.lastDamage = totalDmg;
       b.lastSpeedTier = atk.tier;
       b.lastTierLabel = atk.tierLabel;
       b.attackAnim = {
         heroKey: heroMeta.heroKey,
         moveName: heroMeta.moveName,
-        portraitSrc: heroMeta.portraitSrc,
+        portraitSrc: ally ? ally.portraitSrc : heroMeta.portraitSrc,
         sprintSrc: heroMeta.sprintSrc,
-        dmg: atk.dmg,
+        ally: ally,
+        dmg: totalDmg,
         tier: atk.tier,
-        tierLabel: atk.tierLabel
+        tierLabel: atk.tierLabel,
+        subText: subParts.join(' · ')
       };
-      b.logText = getActiveHeroName() + '施展「' + heroMeta.moveName + '」（' + atk.tierLabel + '），對 ' + b.monster.name + ' 造成 ' + atk.dmg + ' 點傷害！';
+      b.logText = getActiveHeroName() + '施展「' + heroMeta.moveName + '」（' + atk.tierLabel + '），對 ' + b.monster.name + ' 造成 ' + totalDmg + ' 點傷害！';
       b.lastFeedback = {
         isCorrect: true,
-        correctAns: q.answer,
+        correctAns: targetAnsId + (b.correctDisplayText ? '（' + b.correctDisplayText + '）' : ''),
         explanation: q.explanation
       };
       b.phase = 'attack_anim';
@@ -2295,6 +2564,7 @@
       return;
     } else {
       AudioEngine.playWrong();
+      state.wrongQIds[q.id] = true;
       state.wrongCount += 1;
       state.hp = Math.max(0, state.hp - 25);
       b.hitAnim = false;
@@ -2302,7 +2572,7 @@
       b.logText = b.monster.name + ' 發動反擊！文心下降 25 點！';
       b.lastFeedback = {
         isCorrect: false,
-        correctAns: q.answer,
+        correctAns: targetAnsId + (b.correctDisplayText ? '（' + b.correctDisplayText + '）' : ''),
         explanation: q.explanation
       };
       b.phase = state.hp <= 0 ? 'defeat' : 'feedback';
@@ -2341,6 +2611,7 @@
     }
 
     b.currentQuestion = pickNextBattleQuestion(b.monster, b.lastQId);
+    prepareQuestionShuffle(b, b.currentQuestion);
     b.quizAccumMs = 0;
     b.quizActiveSince = null;
     b.phase = 'quiz';
@@ -2359,6 +2630,19 @@
       state.battle.phase = 'menu';
       updateHud();
       renderBattleOverlay();
+    } else if (itemId === 'wenxin_brush') {
+      if ((state.items.wenxin_brush || 0) <= 0 || state.battle.brushBoostActive) {
+        showToast('文心筆鋒不足或已處於蓄力狀態！');
+        return;
+      }
+      pauseQuizTimer();
+      state.items.wenxin_brush -= 1;
+      state.battle.brushBoostActive = true;
+      AudioEngine.playHeal();
+      state.battle.phase = 'quiz';
+      state.battle.logText = '🖌️ 揮動文心筆鋒！下次答對攻擊力額外 +15！';
+      updateHud();
+      renderBattleOverlay();
     } else if (itemId === 'bamboo_pouch') {
       if ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5) {
         showToast('竹簡錦囊不足或詩氣（MP）不足 5 點！');
@@ -2370,7 +2654,9 @@
       state.items.bamboo_pouch -= 1;
       state.mp = Math.max(0, state.mp - 5);
       AudioEngine.playClue();
-      const wrongOpts = (q.options || []).filter(function (o) { return o.id !== q.answer; }).map(function (o) { return o.id; });
+      const displayOpts = (state.battle.shuffledOptions && state.battle.shuffledOptions.length) ? state.battle.shuffledOptions : (q.options || []);
+      const targetAnsId = state.battle.correctDisplayId || q.answer;
+      const wrongOpts = displayOpts.filter(function (o) { return o.id !== targetAnsId; }).map(function (o) { return o.id; });
       state.battle.eliminatedOpts = wrongOpts.slice(0, 2);
       state.battle.hintText = q.hintIfUnexplored || q.explanation;
       state.battle.phase = 'quiz';
@@ -2426,11 +2712,14 @@
     state.maxHp = 100;
     state.mp = 30;
     state.maxMp = 30;
-    state.items = { jishu_riceball: 2, bamboo_pouch: 2 };
+    state.items = { jishu_riceball: 2, bamboo_pouch: 2, wenxin_brush: Number((state.items && state.items.wenxin_brush) || 0) };
     state.cluesFound = {};
+    state.stelesRead = {};
     state.monstersDefeated = {};
     state.answeredQIds = {};
     state.askedQIds = {};
+    state.codexOpenId = null;
+    state.lastZoneId = null;
     state.wrongCount = 0;
     state.status = 'exploring';
     state.clearedAt = null;
@@ -2659,6 +2948,61 @@
             '</div>';
           }).join('') +
         '</div>';
+      } else if (tab === 'codex') {
+        const monsters = (state.data && state.data.monsters) || [];
+        const curPartner = getActiveSummonPartner();
+        const partnerLabel = curPartner ? (curPartner.name + (curPartner.isMonster ? '（助戰詩靈）' : '（跨時空助陣）')) : '親自出戰（無助戰）';
+
+        tabBody = '<div class="codex-partner-bar">' +
+          '<div>✨ 目前出戰夥伴：<strong>' + escapeHtml(partnerLabel) + '</strong></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            (state.heroId !== 'zhen' ? '<button type="button" class="dq-btn codex-partner-btn' + (state.summonPartnerId === 'zhen' ? ' is-active' : '') + '" data-set-partner="zhen">👑 召喚朕老師</button>' : '') +
+            '<button type="button" class="dq-btn codex-partner-btn' + (state.summonPartnerId === 'self' ? ' is-active' : '') + '" data-set-partner="self">🚶 親自出戰</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="codex-grid">' +
+          monsters.map(function (m) {
+            const captured = !!state.monstersDefeated[m.id];
+            const thumb = getMonsterThumbSrc(m);
+            const qs = m.questions || [];
+            const isOpen = state.codexOpenId === m.id;
+            const isPartner = state.summonPartnerId === m.id;
+
+            let reviewHtml = '';
+            if (captured && isOpen) {
+              reviewHtml = '<div class="codex-review-panel">' +
+                qs.map(function (q, idx) {
+                  const ansOpt = (q.options || []).find(function (o) { return o.id === q.answer; });
+                  const missed = !!state.wrongQIds[q.id];
+                  return '<div class="codex-q-item' + (missed ? ' is-missed' : '') + '">' +
+                    '<div style="font-weight:700;margin-bottom:4px;">' + (missed ? '<span class="codex-missed-tag">⚠ 曾答錯</span> ' : '') + 'Q' + (idx + 1) + '：' + formatAncientHtml(q.question) + '</div>' +
+                    '<div style="color:var(--dq-success);font-weight:700;margin-bottom:3px;">✅ 正解：' + formatAncientHtml(ansOpt ? ansOpt.text : q.answer) + '</div>' +
+                    '<div style="font-size:0.84rem;opacity:0.9;">解析：' + formatAncientHtml(q.explanation) + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>';
+            }
+
+            return '<div class="codex-card ' + (captured ? 'is-captured' : 'is-locked') + '">' +
+              '<div class="codex-card-head">' +
+                '<div class="codex-thumb-box">' +
+                  (thumb ? '<img class="' + (captured ? '' : 'is-silhouette') + '" src="' + escapeHtml(thumb) + '" alt="" style="width:54px;height:54px;object-fit:contain;">' : '👾') +
+                '</div>' +
+                '<div class="codex-card-meta">' +
+                  '<div class="codex-title">' + (captured ? escapeHtml(m.name) : '？？？未收服詩靈') + '</div>' +
+                  '<div class="codex-zone">出沒：' + escapeHtml(m.zone || '未知區域') + '</div>' +
+                  '<span class="codex-status-badge">' + (captured ? '✅ 已收服（可複習 ' + qs.length + ' 題）' : '🔒 擊敗後解鎖圖鑑') + '</span>' +
+                '</div>' +
+              '</div>' +
+              (captured
+                ? '<div class="codex-actions">' +
+                    '<button type="button" class="dq-btn" data-codex-toggle="' + escapeHtml(m.id) + '">' + (isOpen ? '▲ 收合題庫' : '📖 重溫原題 (' + qs.length + ')') + '</button>' +
+                    '<button type="button" class="dq-btn codex-partner-btn' + (isPartner ? ' is-active' : '') + '" data-set-partner="' + escapeHtml(m.id) + '">' + (isPartner ? '★ 目前出戰' : '⚔️ 設為出戰夥伴') + '</button>' +
+                  '</div>' + reviewHtml
+                : '') +
+            '</div>';
+          }).join('') +
+        '</div>';
       }
 
       content.innerHTML = '<div class="modal-header">' +
@@ -2669,6 +3013,7 @@
         '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'poem' ? ' is-active' : '') + '" data-nb-tab="poem">📖 詩句解鎖進度</button>' +
         '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'clues' ? ' is-active' : '') + '" data-nb-tab="clues">🧩 ' + clues.length + ' 枚詩意碎片</button>' +
         '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'readings' ? ' is-active' : '') + '" data-nb-tab="readings">🔊 古音辭典</button>' +
+        '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'codex' ? ' is-active' : '') + '" data-nb-tab="codex">👾 詩靈圖鑑</button>' +
         (wsNotes ? '<button type="button" class="dq-btn notebook-tab-btn' + (tab === 'worksheet' ? ' is-active' : '') + '" data-nb-tab="worksheet">📖 習作註釋與語譯</button>' : '') +
       '</div>' +
       tabBody;
@@ -3091,9 +3436,12 @@
         mp: state.mp,
         items: state.items,
         cluesFound: state.cluesFound,
+        stelesRead: state.stelesRead,
         monstersDefeated: state.monstersDefeated,
         answeredQIds: state.answeredQIds,
         askedQIds: state.askedQIds,
+        wrongQIds: state.wrongQIds,
+        summonPartnerId: state.summonPartnerId,
         chapter: state.chapter,
         stage1ElapsedSec: state.stage1ElapsedSec,
         stage2ElapsedSec: state.stage2ElapsedSec,
@@ -3146,11 +3494,16 @@
       state.py = 19;
       state.hp = 100;
       state.mp = 30;
-      state.items = { jishu_riceball: 2, bamboo_pouch: 2 };
+      state.items = { jishu_riceball: 2, bamboo_pouch: 2, wenxin_brush: 0 };
       state.cluesFound = {};
+      state.stelesRead = {};
       state.monstersDefeated = {};
       state.answeredQIds = {};
       state.askedQIds = {};
+      state.wrongQIds = {};
+      state.summonPartnerId = 'zhen';
+      state.codexOpenId = null;
+      state.lastZoneId = null;
       state.status = 'exploring';
       state.startedAt = Date.now();
       state.elapsedSec = 0;
@@ -3258,11 +3611,16 @@
     state.maxHp = 100;
     state.mp = 30;
     state.maxMp = 30;
-    state.items = { jishu_riceball: 2, bamboo_pouch: 2 };
+    state.items = { jishu_riceball: 2, bamboo_pouch: 2, wenxin_brush: 0 };
     state.cluesFound = {};
+    state.stelesRead = {};
     state.monstersDefeated = {};
     state.answeredQIds = {};
     state.askedQIds = {};
+    state.wrongQIds = {};
+    state.summonPartnerId = 'zhen';
+    state.codexOpenId = null;
+    state.lastZoneId = null;
     state.wrongCount = 0;
     state.status = 'exploring';
     state.startedAt = Date.now();
@@ -3776,6 +4134,19 @@
         renderModal();
         return;
       }
+      if (target.hasAttribute('data-codex-toggle')) {
+        const cid = target.getAttribute('data-codex-toggle');
+        state.codexOpenId = (state.codexOpenId === cid) ? null : cid;
+        renderModal();
+        return;
+      }
+      if (target.hasAttribute('data-set-partner')) {
+        state.summonPartnerId = target.getAttribute('data-set-partner');
+        saveAndSyncPlayer();
+        renderModal();
+        showToast('✨ 已更新出戰助陣夥伴！');
+        return;
+      }
       if (target.id === 'teacherSwitchRoomBtn') {
         const inp = document.getElementById('teacherRoomInput');
         connectRoomSync(inp ? inp.value : state.roomCode);
@@ -3977,11 +4348,14 @@
         state.dir = saved.dir || 'down';
         state.hp = Number(saved.hp || 100);
         state.mp = Number(saved.mp || 30);
-        state.items = saved.items || { jishu_riceball: 2, bamboo_pouch: 2 };
+        state.items = Object.assign({ jishu_riceball: 2, bamboo_pouch: 2, wenxin_brush: 0 }, saved.items || {});
         state.cluesFound = saved.cluesFound || {};
+        state.stelesRead = saved.stelesRead || {};
         state.monstersDefeated = saved.monstersDefeated || {};
         state.answeredQIds = saved.answeredQIds || {};
         state.askedQIds = saved.askedQIds || {};
+        state.wrongQIds = saved.wrongQIds || {};
+        state.summonPartnerId = saved.summonPartnerId || 'zhen';
         state.status = saved.status || 'exploring';
         state.elapsedSec = Number(saved.elapsedSec || 0);
         state.clearedAt = saved.clearedAt || null;
