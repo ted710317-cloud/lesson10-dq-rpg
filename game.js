@@ -486,7 +486,7 @@
     answeredQIds: {},     // { slime_q1: true, ... }
     askedQIds: {},        // { slime_q1: true, ... } 已出過題目，避免重複抽題
     wrongQIds: {},        // { slime_q1: true, ... } 曾答錯題目（供詩靈圖鑑標記）
-    summonPartnerId: 'zhen', // 'zhen' | 'self' | monsterId
+    summonPartnerId: 'self', // 'self' (主角親自上陣) | 'zhen' | monsterId
     codexOpenId: null,
     lastZoneId: null,
     wrongCount: 0,
@@ -2188,7 +2188,7 @@
   }
 
   function getActiveSummonPartner() {
-    const pid = state.summonPartnerId || 'zhen';
+    const pid = state.summonPartnerId || 'self';
     if (pid === 'self') return null;
     if (pid === 'zhen') {
       if (state.heroId === 'zhen') return null;
@@ -2220,16 +2220,6 @@
           };
         }
       }
-    }
-    if (state.heroId !== 'zhen') {
-      return {
-        id: 'zhen',
-        name: '朕老師',
-        isMonster: false,
-        sprintSrc: './assets/sprites/hero-zhen-right.png',
-        portraitSrc: './assets/hero-zhen-portrait.png',
-        subLabel: '+5 ✨ 師徒合擊'
-      };
     }
     return null;
   }
@@ -2979,13 +2969,13 @@
       } else if (tab === 'codex') {
         const monsters = (state.data && state.data.monsters) || [];
         const curPartner = getActiveSummonPartner();
-        const partnerLabel = curPartner ? (curPartner.name + (curPartner.isMonster ? '（助戰詩靈）' : '（跨時空助陣）')) : '親自出戰（無助戰）';
+        const partnerLabel = curPartner ? (curPartner.name + (curPartner.isMonster ? '（助戰詩靈）' : '（召喚導師）')) : (getActiveHeroName() + '親自上陣');
 
         tabBody = '<div class="codex-partner-bar">' +
           '<div>✨ 目前出戰夥伴：<strong>' + escapeHtml(partnerLabel) + '</strong></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="dq-btn codex-partner-btn' + (state.summonPartnerId === 'self' ? ' is-active' : '') + '" data-set-partner="self">🚶 主角親自上陣</button>' +
             (state.heroId !== 'zhen' ? '<button type="button" class="dq-btn codex-partner-btn' + (state.summonPartnerId === 'zhen' ? ' is-active' : '') + '" data-set-partner="zhen">👑 召喚朕老師</button>' : '') +
-            '<button type="button" class="dq-btn codex-partner-btn' + (state.summonPartnerId === 'self' ? ' is-active' : '') + '" data-set-partner="self">🚶 親自出戰</button>' +
           '</div>' +
         '</div>' +
         '<div class="codex-grid">' +
@@ -3529,7 +3519,7 @@
       state.answeredQIds = {};
       state.askedQIds = {};
       state.wrongQIds = {};
-      state.summonPartnerId = 'zhen';
+      state.summonPartnerId = 'self';
       state.codexOpenId = null;
       state.lastZoneId = null;
       state.status = 'exploring';
@@ -3646,7 +3636,7 @@
     state.answeredQIds = {};
     state.askedQIds = {};
     state.wrongQIds = {};
-    state.summonPartnerId = 'zhen';
+    state.summonPartnerId = 'self';
     state.codexOpenId = null;
     state.lastZoneId = null;
     state.wrongCount = 0;
@@ -3736,6 +3726,9 @@
       btn.addEventListener('click', function () {
         const nextHero = btn.getAttribute('data-hero-choice') === 'zhen' ? 'zhen' : 'poet';
         state.heroId = nextHero;
+        if (nextHero === 'poet' && state.summonPartnerId === 'zhen') {
+          state.summonPartnerId = 'self';
+        }
         syncHeroPickerUI();
         updateHud();
         AudioEngine.playCursor();
@@ -4383,7 +4376,7 @@
         state.answeredQIds = saved.answeredQIds || {};
         state.askedQIds = saved.askedQIds || {};
         state.wrongQIds = saved.wrongQIds || {};
-        state.summonPartnerId = saved.summonPartnerId || 'zhen';
+        state.summonPartnerId = saved.summonPartnerId || 'self';
         state.status = saved.status || 'exploring';
         state.elapsedSec = Number(saved.elapsedSec || 0);
         state.clearedAt = saved.clearedAt || null;
