@@ -376,6 +376,21 @@
       this.tone(880, 0.14, 'square', 0.06, 0.11);
     },
 
+    playHeroAttack: function (tier) {
+      if (tier === 'crit') {
+        this.tone(523.25, 0.06, 'square', 0.07, 0);
+        this.tone(659.25, 0.06, 'square', 0.07, 0.05);
+        this.tone(783.99, 0.08, 'square', 0.07, 0.10);
+        this.tone(1046.5, 0.18, 'triangle', 0.08, 0.16);
+      } else if (tier === 'fast') {
+        this.tone(440, 0.06, 'square', 0.065, 0);
+        this.tone(659.25, 0.08, 'square', 0.065, 0.05);
+        this.tone(880, 0.14, 'triangle', 0.07, 0.11);
+      } else {
+        this.playHit();
+      }
+    },
+
     playWrong: function () {
       this.tone(210, 0.12, 'sawtooth', 0.06, 0);
       this.tone(155, 0.22, 'sawtooth', 0.06, 0.12);
@@ -1839,10 +1854,146 @@
     return pool[0];
   }
 
+  const SPEED_BUFFER_MS = 2500;
+  const SPEED_CRIT_MAX_MS = 6000;
+  const SPEED_FAST_MAX_MS = 12000;
+  let battleSpeedInterval = null;
+  let battleAttackTimer = null;
+
+  function clearBattleTimers() {
+    if (battleSpeedInterval) {
+      clearInterval(battleSpeedInterval);
+      battleSpeedInterval = null;
+    }
+    if (battleAttackTimer) {
+      clearTimeout(battleAttackTimer);
+      battleAttackTimer = null;
+    }
+  }
+
+  function pauseQuizTimer() {
+    const b = state.battle;
+    if (!b || !b.quizActiveSince) return;
+    b.quizAccumMs = Number(b.quizAccumMs || 0) + Math.max(0, Date.now() - b.quizActiveSince);
+    b.quizActiveSince = null;
+  }
+
+  function resumeQuizTimer() {
+    const b = state.battle;
+    if (!b || b.phase !== 'quiz' || document.hidden || state.modalType === 'notebook') return;
+    if (!b.quizActiveSince) {
+      b.quizActiveSince = Date.now();
+    }
+  }
+
+  function getQuizElapsedMs() {
+    const b = state.battle;
+    if (!b) return 0;
+    const base = Number(b.quizAccumMs || 0);
+    const live = b.quizActiveSince ? Math.max(0, Date.now() - b.quizActiveSince) : 0;
+    return base + live;
+  }
+
+  function computeSpeedAttackInfo(elapsedMs) {
+    if (elapsedMs <= SPEED_CRIT_MAX_MS) {
+      return { dmg: 40, tier: 'crit', tierLabel: '⚡ 神速暴擊！' };
+    }
+    if (elapsedMs <= SPEED_FAST_MAX_MS) {
+      return { dmg: 30, tier: 'fast', tierLabel: '⚔️ 流暢連擊！' };
+    }
+    return { dmg: 25, tier: 'steady', tierLabel: '🌿 沉穩一擊' };
+  }
+
+  function updateSpeedMeterUI() {
+    const b = state.battle;
+    if (!b || b.phase !== 'quiz') return;
+    const fill = document.getElementById('speedMeterFill');
+    const label = document.getElementById('speedMeterLabel');
+    if (!fill || !label) return;
+
+    const ms = getQuizElapsedMs();
+    let cls = 'is-buffer';
+    let text = '⏳ 閱讀緩衝中（⚡40 暴擊區）';
+    let pct = 100;
+
+    if (ms <= SPEED_BUFFER_MS) {
+      cls = 'is-buffer';
+      text = '⏳ 閱讀緩衝中（⚡40 暴擊區）';
+      pct = 100;
+    } else if (ms <= SPEED_CRIT_MAX_MS) {
+      cls = 'is-crit';
+      text = '⚡ 神速暴擊區 · 攻擊力 40';
+      const ratio = (ms - SPEED_BUFFER_MS) / (SPEED_CRIT_MAX_MS - SPEED_BUFFER_MS);
+      pct = Math.round(100 - ratio * 35);
+    } else if (ms <= SPEED_FAST_MAX_MS) {
+      cls = 'is-fast';
+      text = '⚔️ 流暢連擊區 · 攻擊力 30';
+      const ratio = (ms - SPEED_CRIT_MAX_MS) / (SPEED_FAST_MAX_MS - SPEED_CRIT_MAX_MS);
+      pct = Math.round(65 - ratio * 35);
+    } else {
+      cls = 'is-steady';
+      text = '🌿 沉穩一擊區 · 保底攻擊力 25';
+      pct = 28;
+    }
+
+    fill.className = 'speed-meter-fill ' + cls;
+    fill.style.width = pct + '%';
+    label.className = 'speed-meter-label ' + cls;
+    label.textContent = text;
+  }
+
+  function getHeroAttackMeta() {
+    const key = getActiveHeroKey();
+    if (key === 'zhen') {
+      return {
+        heroKey: 'zhen',
+        moveName: '硃批墨浪閃擊',
+        portraitSrc: './assets/hero-zhen-portrait.png',
+        sprintSrc: './assets/sprites/hero-zhen-right.png'
+      };
+    }
+    if (key === 'dufu') {
+      return {
+        heroKey: 'dufu',
+        moveName: '浣花金波破',
+        portraitSrc: './assets/hero-dufu-portrait.png',
+        sprintSrc: './assets/sprites/hero-dufu-right.png'
+      };
+    }
+    return {
+      heroKey: 'meng',
+      moveName: '竹林青嵐斬',
+      portraitSrc: './assets/hero-meng-portrait.png',
+      sprintSrc: './assets/sprites/hero-meng-right.png'
+    };
+  }
+
+  function buildAttackSlashSvg(heroKey) {
+    if (heroKey === 'zhen') {
+      return '<svg class="attack-slash-svg slash-zhen" viewBox="0 0 240 160" aria-hidden="true">' +
+        '<path d="M24,132 Q120,24 220,38" fill="none" stroke="#F5C63B" stroke-width="10" stroke-linecap="round"/>' +
+        '<path d="M18,96 Q128,130 226,82" fill="none" stroke="#C94A38" stroke-width="7" stroke-linecap="round"/>' +
+      '</svg>' +
+      '<div class="attack-seal-stamp" aria-hidden="true">朕</div>';
+    }
+    if (heroKey === 'dufu') {
+      return '<svg class="attack-slash-svg slash-dufu" viewBox="0 0 240 160" aria-hidden="true">' +
+        '<circle cx="120" cy="80" r="28" fill="none" stroke="#48C2B8" stroke-width="6"/>' +
+        '<circle cx="120" cy="80" r="52" fill="none" stroke="#F5C63B" stroke-width="5"/>' +
+        '<path d="M34,80 L206,80" fill="none" stroke="#FAF6EE" stroke-width="4" stroke-linecap="round"/>' +
+      '</svg>';
+    }
+    return '<svg class="attack-slash-svg slash-meng" viewBox="0 0 240 160" aria-hidden="true">' +
+      '<path d="M36,126 Q126,34 210,36" fill="none" stroke="#4CD97B" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M44,44 Q130,96 208,128" fill="none" stroke="#FAF6EE" stroke-width="5" stroke-linecap="round"/>' +
+    '</svg>';
+  }
+
   function startBattle(monsterId) {
     const monster = (state.data.monsters || []).find(function (m) { return m.id === monsterId; });
     if (!monster) return;
 
+    clearBattleTimers();
     blurActiveControl();
     AudioEngine.playEncounter();
     AudioEngine.setBgmMode('battle');
@@ -1850,17 +2001,25 @@
     state.heldDir = null;
     state.moving = null;
 
+    const maxHp = Number(monster.hp || 100);
     state.battle = {
       monster: monster,
-      mHp: Number(monster.hp || 2),
-      mMaxHp: Number(monster.hp || 2),
+      mHp: maxHp,
+      mMaxHp: maxHp,
+      prevHpPct: 100,
       currentQuestion: pickNextBattleQuestion(monster, null),
       lastQId: null,
-      phase: 'menu', // 'menu' | 'quiz' | 'items' | 'feedback' | 'victory' | 'defeat'
+      phase: 'menu', // 'menu' | 'quiz' | 'items' | 'attack_anim' | 'feedback' | 'victory' | 'defeat'
       logText: monster.introLine,
       eliminatedOpts: [],
       hintText: '',
       lastFeedback: null,
+      lastDamage: 0,
+      lastSpeedTier: 'steady',
+      lastTierLabel: '🌿 沉穩一擊',
+      attackAnim: null,
+      quizAccumMs: 0,
+      quizActiveSince: null,
       hitAnim: false
     };
 
@@ -1877,6 +2036,7 @@
     const overlay = document.getElementById('battleOverlay');
     if (!overlay) return;
     if (!state.battle) {
+      clearBattleTimers();
       overlay.classList.add('hidden');
       overlay.innerHTML = '';
       return;
@@ -1886,6 +2046,20 @@
     const b = state.battle;
     const m = b.monster;
     const mHpPct = Math.max(0, Math.round((b.mHp / b.mMaxHp) * 100));
+    const trailStartPct = (b.phase === 'attack_anim' && typeof b.prevHpPct === 'number') ? b.prevHpPct : mHpPct;
+
+    if (b.phase === 'quiz') {
+      resumeQuizTimer();
+      if (!battleSpeedInterval) {
+        battleSpeedInterval = setInterval(updateSpeedMeterUI, 80);
+      }
+    } else {
+      pauseQuizTimer();
+      if (battleSpeedInterval) {
+        clearInterval(battleSpeedInterval);
+        battleSpeedInterval = null;
+      }
+    }
 
     let bodyHtml = '';
     if (b.phase === 'menu') {
@@ -1919,6 +2093,13 @@
       }).join('');
 
       bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div class="speed-meter-wrap">' +
+          '<div class="speed-meter-head">' +
+            '<span>⚡ 答題敏捷聚氣</span>' +
+            '<span class="speed-meter-label is-buffer" id="speedMeterLabel">⏳ 閱讀緩衝中（⚡40 暴擊區）</span>' +
+          '</div>' +
+          '<div class="speed-meter-track"><div class="speed-meter-fill is-buffer" id="speedMeterFill" style="width:100%;"></div></div>' +
+        '</div>' +
         (!hasRequiredClue
           ? '<div style="padding:8px 10px;border-radius:8px;background:rgba(217,155,38,0.18);border:1px solid var(--dq-gold);font-size:0.9rem;color:var(--dq-gold-bright);">💡 尚未找到對應線索〈' + escapeHtml(clueObj ? clueObj.npcOrObjectName : '地圖物件') + '〉！' + formatAncientHtml(q.hintIfUnexplored || '可先撤退探索找解答，也可直接作答！') + '</div>'
           : '') +
@@ -1930,11 +2111,15 @@
           '<button type="button" class="dq-btn dq-btn-gold" data-use-item="bamboo_pouch"' + ((state.items.bamboo_pouch || 0) <= 0 || state.mp < 5 ? ' disabled' : '') + '>🎋 用竹簡錦囊 (' + (state.items.bamboo_pouch || 0) + ')</button>' +
         '</div>' +
       '</div>';
+    } else if (b.phase === 'attack_anim' && b.attackAnim) {
+      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+        '<div style="font-weight:800;font-size:1.05rem;color:var(--dq-gold-bright);text-align:center;">✨ ' + escapeHtml(getActiveHeroName()) + ' 施展「' + escapeHtml(b.attackAnim.moveName) + '」！</div>' +
+      '</div>';
     } else if (b.phase === 'feedback' && b.lastFeedback) {
       const fb = b.lastFeedback;
       bodyHtml = '<div class="battle-quiz-panel dq-window">' +
         '<div style="font-weight:800;font-size:1.05rem;color:' + (fb.isCorrect ? 'var(--dq-success)' : 'var(--dq-danger)') + ';">' +
-          (fb.isCorrect ? '⚔️ 詠詩命中！對「' + escapeHtml(m.name) + '」造成 1 點傷害！' : '💥 答錯反擊！正確答案為「' + escapeHtml(fb.correctAns) + '」，文心 -25！') +
+          (fb.isCorrect ? ('⚔️ 詠詩命中（' + escapeHtml(b.lastTierLabel) + '）！對「' + escapeHtml(m.name) + '」造成 ' + Number(b.lastDamage || 25) + ' 點傷害！') : '💥 答錯反擊！正確答案為「' + escapeHtml(fb.correctAns) + '」，文心 -25！') +
         '</div>' +
         '<div class="explanation-box"><strong>解析：</strong>' + formatAncientHtml(fb.explanation) + '</div>' +
         '<div style="display:flex;justify-content:flex-end;">' +
@@ -1961,17 +2146,45 @@
       '</div>';
     }
 
+    const fxHtml = (b.phase === 'attack_anim' && b.attackAnim)
+      ? '<div class="battle-fx-stage" aria-hidden="true">' +
+          '<div class="attack-cutin-banner theme-' + escapeHtml(b.attackAnim.heroKey) + '">' +
+            '<img class="attack-cutin-portrait" src="' + escapeHtml(b.attackAnim.portraitSrc) + '" alt="">' +
+            '<div class="attack-cutin-meta">' +
+              '<div class="attack-cutin-move">' + escapeHtml(b.attackAnim.moveName) + '</div>' +
+              '<span class="attack-cutin-tier">' + escapeHtml(b.attackAnim.tierLabel) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<img class="attack-sprint-hero" src="' + escapeHtml(b.attackAnim.sprintSrc) + '" alt="">' +
+          buildAttackSlashSvg(b.attackAnim.heroKey) +
+          '<div class="damage-float is-' + escapeHtml(b.attackAnim.tier) + '">-' + Number(b.attackAnim.dmg) + ' ' + escapeHtml(b.attackAnim.tierLabel) + '</div>' +
+        '</div>'
+      : '';
+
+    const monsterHitCls = b.hitAnim ? (b.attackAnim && b.attackAnim.tier === 'crit' ? ' is-hit is-crit-hit' : ' is-hit') : '';
+
     overlay.innerHTML =
       '<div class="monster-stage">' +
         '<div class="monster-header">' +
           '<span class="monster-name">' + escapeHtml(m.name) + '</span>' +
           '<span class="zone-pill">HP ' + b.mHp + ' / ' + b.mMaxHp + '</span>' +
         '</div>' +
-        '<div class="monster-hp-bar"><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
-        '<canvas id="battleMonsterCanvas" class="monster-canvas' + (b.hitAnim ? ' is-hit' : '') + '" width="256" height="256"></canvas>' +
+        '<div class="monster-hp-bar"><div class="monster-hp-trail" id="monsterHpTrail" style="width:' + trailStartPct + '%;"></div><div class="monster-hp-fill" style="width:' + mHpPct + '%;"></div></div>' +
+        '<canvas id="battleMonsterCanvas" class="monster-canvas' + monsterHitCls + '" width="256" height="256"></canvas>' +
+        fxHtml +
       '</div>' +
       '<div class="battle-log-box dq-window" id="battleLogBox">' + formatAncientHtml(b.logText) + '</div>' +
       bodyHtml;
+
+    if (b.phase === 'quiz') {
+      updateSpeedMeterUI();
+    }
+    if (b.phase === 'attack_anim' && trailStartPct !== mHpPct) {
+      requestAnimationFrame(function () {
+        const trailEl = document.getElementById('monsterHpTrail');
+        if (trailEl) trailEl.style.width = mHpPct + '%';
+      });
+    }
 
     // 戰況提示溫和逐字呈現（不阻塞下方指令與按鈕點擊）
     const logBox = document.getElementById('battleLogBox');
@@ -2021,27 +2234,61 @@
     const b = state.battle;
     const q = getCurrentBattleQuestion();
     if (!q) return;
+
+    const elapsedMs = getQuizElapsedMs();
+    pauseQuizTimer();
     state.askedQIds[q.id] = true;
     b.lastQId = q.id;
     const isCorrect = chosenId === q.answer;
 
     if (isCorrect) {
-      AudioEngine.playHit();
+      const atk = computeSpeedAttackInfo(elapsedMs);
+      const heroMeta = getHeroAttackMeta();
+      const prevHpPct = Math.max(0, Math.round((b.mHp / b.mMaxHp) * 100));
+
+      AudioEngine.playHeroAttack(atk.tier);
       state.answeredQIds[q.id] = true;
-      b.mHp = Math.max(0, b.mHp - 1);
+      b.prevHpPct = prevHpPct;
+      b.mHp = Math.max(0, b.mHp - atk.dmg);
       b.hitAnim = true;
-      b.logText = getActiveHeroName() + '吟出正解！詩氣化作劍光擊中了 ' + b.monster.name + '！';
+      b.lastDamage = atk.dmg;
+      b.lastSpeedTier = atk.tier;
+      b.lastTierLabel = atk.tierLabel;
+      b.attackAnim = {
+        heroKey: heroMeta.heroKey,
+        moveName: heroMeta.moveName,
+        portraitSrc: heroMeta.portraitSrc,
+        sprintSrc: heroMeta.sprintSrc,
+        dmg: atk.dmg,
+        tier: atk.tier,
+        tierLabel: atk.tierLabel
+      };
+      b.logText = getActiveHeroName() + '施展「' + heroMeta.moveName + '」（' + atk.tierLabel + '），對 ' + b.monster.name + ' 造成 ' + atk.dmg + ' 點傷害！';
       b.lastFeedback = {
         isCorrect: true,
         correctAns: q.answer,
         explanation: q.explanation
       };
-      b.phase = 'feedback';
+      b.phase = 'attack_anim';
+
+      saveAndSyncPlayer();
+      updateHud();
+      renderBattleOverlay();
+
+      if (battleAttackTimer) clearTimeout(battleAttackTimer);
+      battleAttackTimer = setTimeout(function () {
+        battleAttackTimer = null;
+        if (!state.battle || state.battle.phase !== 'attack_anim') return;
+        state.battle.phase = 'feedback';
+        renderBattleOverlay();
+      }, 820);
+      return;
     } else {
       AudioEngine.playWrong();
       state.wrongCount += 1;
       state.hp = Math.max(0, state.hp - 25);
       b.hitAnim = false;
+      b.attackAnim = null;
       b.logText = b.monster.name + ' 發動反擊！文心下降 25 點！';
       b.lastFeedback = {
         isCorrect: false,
@@ -2058,9 +2305,11 @@
 
   function handleBattleContinue() {
     if (!state.battle) return;
+    clearBattleTimers();
     blurActiveControl();
     const b = state.battle;
     b.hitAnim = false;
+    b.attackAnim = null;
     b.eliminatedOpts = [];
     b.hintText = '';
 
@@ -2082,6 +2331,8 @@
     }
 
     b.currentQuestion = pickNextBattleQuestion(b.monster, b.lastQId);
+    b.quizAccumMs = 0;
+    b.quizActiveSince = null;
     b.phase = 'quiz';
     b.logText = '輪到' + getActiveHeroName() + '行動！準備下一次詠詩攻擊！';
     renderBattleOverlay();
@@ -2105,6 +2356,7 @@
       }
       const q = getCurrentBattleQuestion();
       if (!q) return;
+      pauseQuizTimer();
       state.items.bamboo_pouch -= 1;
       state.mp = Math.max(0, state.mp - 5);
       AudioEngine.playClue();
@@ -2280,6 +2532,7 @@
   /* ---------- 《詩集筆記》圖鑑 / 教師速度榜 / QR / 通關彈窗 ---------- */
   function openModal(type) {
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
+    if (type === 'notebook') pauseQuizTimer();
     state.modalType = type;
     renderModal();
   }
@@ -2288,6 +2541,7 @@
     state.modalType = null;
     const backdrop = document.getElementById('modalBackdrop');
     if (backdrop) backdrop.classList.add('hidden');
+    resumeQuizTimer();
   }
 
   function getSortedPlayersList() {
@@ -3097,12 +3351,53 @@
     if (lobbyForm) {
       lobbyForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        try {
+          if (screen && screen.orientation && typeof screen.orientation.lock === 'function') {
+            Promise.resolve(screen.orientation.lock('landscape')).catch(function () {});
+          }
+        } catch (_err) {}
         const seat = document.getElementById('playerSeatInput').value;
         const name = document.getElementById('playerNameInput').value;
         const room = document.getElementById('roomCodeInput').value;
         startAdventure(seat, name, room);
       });
     }
+
+    const tryLockBtn = document.getElementById('tryLandscapeLockBtn');
+    if (tryLockBtn) {
+      tryLockBtn.addEventListener('click', function () {
+        try {
+          if (document.documentElement && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            Promise.resolve(document.documentElement.requestFullscreen()).catch(function () {});
+          }
+          if (screen && screen.orientation && typeof screen.orientation.lock === 'function') {
+            Promise.resolve(screen.orientation.lock('landscape')).catch(function () {
+              document.body.classList.add('allow-portrait-preview');
+              showToast('若瀏覽器未自動旋轉，請直接將手機橫拿即可！');
+            });
+          } else {
+            document.body.classList.add('allow-portrait-preview');
+            showToast('請直接將手機橫拿，即可體驗 Switch 雙握把橫式玩法！');
+          }
+        } catch (_err) {
+          document.body.classList.add('allow-portrait-preview');
+        }
+      });
+    }
+    const dismissPortraitBtn = document.getElementById('dismissPortraitOverlayBtn');
+    if (dismissPortraitBtn) {
+      dismissPortraitBtn.addEventListener('click', function () {
+        document.body.classList.add('allow-portrait-preview');
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        pauseQuizTimer();
+      } else {
+        resumeQuizTimer();
+      }
+    });
 
     // 左握把類比式搖桿（Window 層級 Pointer 釋放＋觸控防捲動＋斜向滑牆＋多指獨立）
     const analogWrap = document.querySelector('.analog-joystick');
@@ -3493,6 +3788,8 @@
         if (!state.battle) return;
         AudioEngine.playCursor();
         if (cmd === 'attack') {
+          state.battle.quizAccumMs = 0;
+          state.battle.quizActiveSince = null;
           state.battle.phase = 'quiz';
           renderBattleOverlay();
         } else if (cmd === 'notebook') {
@@ -3501,6 +3798,7 @@
           state.battle.phase = 'items';
           renderBattleOverlay();
         } else if (cmd === 'flee') {
+          clearBattleTimers();
           state.battle = null;
           AudioEngine.setBgmMode('explore');
           renderBattleOverlay();
@@ -3524,6 +3822,7 @@
         return;
       }
       if (target.id === 'enterChapter2Btn') {
+        clearBattleTimers();
         enterChapter(2, { isPreview: false });
         return;
       }
@@ -3532,12 +3831,14 @@
         return;
       }
       if (target.id === 'battleCloseBtn') {
+        clearBattleTimers();
         state.battle = null;
         AudioEngine.setBgmMode('explore');
         renderBattleOverlay();
         return;
       }
       if (target.id === 'battleInstantEndingBtn') {
+        clearBattleTimers();
         state.battle = null;
         AudioEngine.setBgmMode('explore');
         renderBattleOverlay();
@@ -3545,6 +3846,7 @@
         return;
       }
       if (target.id === 'battleReviveBtn') {
+        clearBattleTimers();
         state.hp = state.maxHp;
         state.px = state.chapter === 2 ? 4 : 6;
         state.py = state.chapter === 2 ? 10 : 19;

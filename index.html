@@ -383,6 +383,21 @@
       </span>
     </footer>
 
+    <!-- 手機直立友善橫拿引導覆蓋層（Switch 橫式統一體驗） -->
+    <div class="portrait-rotate-overlay" id="portraitRotateOverlay" role="dialog" aria-modal="true" aria-label="建議將手機橫放遊玩">
+      <div class="portrait-rotate-card dq-window">
+        <div class="portrait-rotate-icon" aria-hidden="true">📱</div>
+        <h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">請將手機橫放遊玩！</h2>
+        <p style="margin:0;font-size:0.92rem;line-height:1.55;color:rgba(248,246,238,0.9);">
+          請將手機橫拿，體驗如平板般的 Switch 雙握把橫式玩法（左類比搖桿＋右 A/B 鍵）！
+        </p>
+        <div class="portrait-rotate-actions">
+          <button type="button" class="dq-btn dq-btn-primary" id="tryLandscapeLockBtn">🔄 切換橫向全螢幕</button>
+          <button type="button" class="dq-btn" id="dismissPortraitOverlayBtn">仍要直向預覽</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 共用彈窗（詩集筆記 / 教師破關速度榜 / QR Code / 通關結算） -->
     <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
       <div class="modal-dialog dq-window" id="modalDialog">
