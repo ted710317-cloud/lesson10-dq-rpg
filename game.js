@@ -1446,6 +1446,14 @@
         const offset = (DRAW_TILE - drawSize) / 2;
         const bob = sparklePhase ? 0 : -4;
         drawEntityWithShadow(mImg, Math.round(sx + offset), Math.round(sy + offset + bob), drawSize, drawSize, sy + DRAW_TILE - 3, Math.round(drawSize * 0.34), 0);
+        if (getMissingMonsterClues(mm.monsterId).length > 0) {
+          ctx.save();
+          ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', sx + DRAW_TILE - 12, sy + 14 + bob);
+          ctx.restore();
+        }
       }
     });
 
@@ -2256,9 +2264,49 @@
     b.correctDisplayText = correctOpt ? correctOpt.text : '';
   }
 
+  function getMonsterRequiredClues(monsterId) {
+    if (state.chapter === 2) {
+      if (monsterId === 'jiang_slime') return ['j_clue_1'];
+      if (monsterId === 'yan_ou_golem') return ['j_clue_1', 'j_clue_2'];
+      return ['j_clue_1', 'j_clue_2', 'j_clue_3', 'j_clue_4'];
+    }
+    if (monsterId === 'slime') return ['clue_1', 'clue_4'];
+    if (monsterId === 'bat') return ['clue_1', 'clue_4', 'clue_2', 'clue_3'];
+    if (monsterId === 'farm_spirit' || monsterId === 'twin_golem') {
+      return ['clue_1', 'clue_2', 'clue_3', 'clue_4', 'clue_5', 'clue_6'];
+    }
+    return ['clue_1', 'clue_2', 'clue_3', 'clue_4', 'clue_5', 'clue_6', 'clue_7', 'clue_8'];
+  }
+
+  function getMissingMonsterClues(monsterId) {
+    const reqIds = getMonsterRequiredClues(monsterId);
+    const clues = (state.data && state.data.clues) || [];
+    return reqIds.filter(function (cid) { return !state.cluesFound[cid]; }).map(function (cid) {
+      return clues.find(function (c) { return c.id === cid; }) || { id: cid, npcOrObjectName: cid };
+    });
+  }
+
   function startBattle(monsterId) {
     const monster = (state.data.monsters || []).find(function (m) { return m.id === monsterId; });
     if (!monster) return;
+
+    const missingClues = getMissingMonsterClues(monsterId);
+    if (missingClues.length > 0) {
+      if (typeof state.resetAnalog === 'function') state.resetAnalog();
+      state.heldDir = null;
+      state.moving = null;
+      AudioEngine.playCursor();
+      const totalReq = getMonsterRequiredClues(monsterId).length;
+      const doneReq = totalReq - missingClues.length;
+      const missingNames = missingClues.map(function (c) {
+        return '「' + (c.npcOrObjectName || c.id) + '」';
+      }).join('、');
+      openDialog(monster.name, [
+        '🔒 詩境結界守護中！尚未收集完本區「詩意碎片」（目前 ' + doneReq + ' / ' + totalReq + '），還無法挑戰「' + monster.name + '」！',
+        '🧩 尚欠 ' + missingClues.length + ' 枚碎片來源：' + missingNames + '。請先調查地圖上的發光閃爍點收集完畢再來挑戰！'
+      ], null, null);
+      return;
+    }
 
     clearBattleTimers();
     blurActiveControl();
@@ -2795,6 +2843,9 @@
     const nbBtn = document.getElementById('openNotebookBtn');
     if (nbBtn) nbBtn.textContent = '📜 筆記 (' + clueCount + '/' + totalClues + ')';
 
+    const codexBtn = document.getElementById('openCodexBtn');
+    if (codexBtn) codexBtn.textContent = '👾 圖鑑 (' + monCount + '/' + totalMons + ')';
+
     // 文心 HP 色彩分級（>50% 白，25%~49% 金黃，<25% 紅警報）
     const hpPct = Math.round((state.hp / state.maxHp) * 100);
     const wenxinCard = document.getElementById('statWenxinCard');
@@ -2833,7 +2884,12 @@
       const nearby = findNearbyTarget();
       if (nearby && nearby.type === 'monster') {
         const m = (state.data.monsters || []).find(function (x) { return x.id === nearby.target.monsterId; });
-        promptEl.textContent = '⚔️ 附近出現「' + (m ? m.name : '怪物') + '」！按 A 鍵開戰！';
+        const missing = getMissingMonsterClues(nearby.target.monsterId);
+        if (missing.length > 0) {
+          promptEl.textContent = '🔒 尚缺 ' + missing.length + ' 枚詩意碎片！找齊後才能挑戰「' + (m ? m.name : '怪物') + '」！';
+        } else {
+          promptEl.textContent = '⚔️ 附近出現「' + (m ? m.name : '怪物') + '」！按 A 鍵開戰！';
+        }
       } else if (nearby && nearby.type === 'interactable') {
         promptEl.textContent = '✨ 附近可調查「' + nearby.target.name + '」！按 A 鍵對話／查看！';
       } else if (state.monstersDefeated[state.chapter === 2 ? 'boss_jiangcun' : 'boss_chrysanthemum'] && state.status !== 'cleared') {
@@ -2847,9 +2903,12 @@
   }
 
   /* ---------- 《詩集筆記》圖鑑 / 教師速度榜 / QR / 通關彈窗 ---------- */
-  function openModal(type) {
+  function openModal(type, initialTab) {
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
-    if (type === 'notebook') pauseQuizTimer();
+    if (type === 'notebook') {
+      pauseQuizTimer();
+      if (initialTab) state.notebookTab = initialTab;
+    }
     state.modalType = type;
     renderModal();
   }
@@ -4018,6 +4077,9 @@
       } else if (ev.code === 'KeyM') {
         if (state.modalType === 'notebook') closeModal();
         else openModal('notebook');
+      } else if (ev.code === 'KeyC') {
+        if (state.modalType === 'notebook' && state.notebookTab === 'codex') closeModal();
+        else openModal('notebook', 'codex');
       } else if (ev.code === 'Escape' || ev.code === 'KeyX') {
         if (state.modalType) closeModal();
         else if (state.dialog) advanceDialog();
@@ -4113,6 +4175,11 @@
       }
       if (target.id === 'openNotebookBtn' || target.id === 'quickNotebookBtn') {
         openModal('notebook');
+        return;
+      }
+      if (target.id === 'openCodexBtn') {
+        if (state.modalType === 'notebook' && state.notebookTab === 'codex') closeModal();
+        else openModal('notebook', 'codex');
         return;
       }
       if (target.id === 'resetLocalSaveBtn') {
