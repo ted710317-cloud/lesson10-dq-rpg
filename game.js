@@ -500,6 +500,9 @@
     notebookTab: 'poem', // 'poem' | 'clues' | 'readings'
 
     // 同步與排行榜
+    isTeacherMode: false,
+    resetConfirmOpen: false,
+    roomBaselineSynced: false,
     remotePlayers: {},
     roomControl: { resetVersion: 0, updatedAt: 0 },
     localResetVersion: 0,
@@ -2910,11 +2913,15 @@
       pauseQuizTimer();
       if (initialTab) state.notebookTab = initialTab;
     }
+    if (type === 'teacher') {
+      state.resetConfirmOpen = false;
+    }
     state.modalType = type;
     renderModal();
   }
 
   function closeModal() {
+    state.resetConfirmOpen = false;
     state.modalType = null;
     const backdrop = document.getElementById('modalBackdrop');
     if (backdrop) backdrop.classList.add('hidden');
@@ -3137,6 +3144,22 @@
         '</div>';
       }).join('');
 
+      const resetBtnHtml = state.isTeacherMode
+        ? '<button type="button" class="dq-btn dq-btn-danger" id="resetRpgRoomBtn" style="min-height:44px;">🗑️ 重置房間</button>'
+        : '';
+
+      const resetConfirmHtml = (state.isTeacherMode && state.resetConfirmOpen)
+        ? '<div id="resetConfirmBox" style="margin-bottom:14px;padding:12px 14px;border-radius:10px;border:2px solid #EF4444;background:rgba(127,29,29,0.45);display:flex;flex-direction:column;gap:8px;">' +
+            '<div style="font-weight:800;color:#FCA5A5;">⚠️ 二次確認：確定要清空房號「' + escapeHtml(state.roomCode) + '」全班所有學生的進度與速度榜嗎？</div>' +
+            '<div style="font-size:0.86rem;color:rgba(248,246,238,0.88);">為防止誤觸導致全班彈回起點，請輸入「目前房間號碼（' + escapeHtml(state.roomCode) + '）」作為教師確認密碼：</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+              '<input id="resetConfirmPinInput" class="dq-input" style="width:160px;min-height:40px;" type="text" maxlength="20" autocomplete="off" placeholder="輸入房號 ' + escapeHtml(state.roomCode) + '">' +
+              '<button type="button" class="dq-btn dq-btn-danger" id="confirmResetRpgRoomBtn" style="min-height:40px;">⚠️ 確認清空全班紀錄</button>' +
+              '<button type="button" class="dq-btn" id="cancelResetRpgRoomBtn" style="min-height:40px;">取消</button>' +
+            '</div>' +
+          '</div>'
+        : '';
+
       content.innerHTML = '<div class="modal-header">' +
         '<div>' +
           '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">👩‍🏫 教師即時戰況與破關速度榜（房號 ' + escapeHtml(state.roomCode) + '）</h2>' +
@@ -3149,8 +3172,9 @@
         '<button type="button" class="dq-btn" id="teacherSwitchRoomBtn" style="min-height:44px;">切換房號</button>' +
         '<button type="button" class="dq-btn dq-btn-primary" id="openQrFromTeacherBtn" style="min-height:44px;">📱 投影 QR Code</button>' +
         '<button type="button" class="dq-btn dq-btn-gold" id="exportRpgCsvBtn" style="min-height:44px;">📥 匯出破關速度 CSV</button>' +
-        '<button type="button" class="dq-btn dq-btn-danger" id="resetRpgRoomBtn" style="min-height:44px;">🗑️ 重置房間</button>' +
+        resetBtnHtml +
       '</div>' +
+      resetConfirmHtml +
       '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">🏆 破關速度即時排行榜（越快通關名次越前）</h3>' +
       '<div class="speedrun-table">' + speedRowsHtml + '</div>' +
       (players.length > 0 ? '<h3 style="margin:12px 0 8px;">👥 所有冒險者即時進度</h3><div class="player-status-grid">' + cardsHtml + '</div>' : '');
@@ -3393,6 +3417,7 @@
 
   function buildJoinUrl() {
     const url = new URL(window.location.href);
+    url.searchParams.delete('mode');
     url.searchParams.set('room', state.roomCode);
     return url.toString();
   }
@@ -3596,7 +3621,12 @@
   }
 
   function executeResetRoom() {
+    if (!state.isTeacherMode) {
+      showToast('🔒 僅教師管理模式（?mode=teacher）可重置教室紀錄！');
+      return;
+    }
     const nextReset = Date.now();
+    state.resetConfirmOpen = false;
     state.remotePlayers = {};
     state.roomControl = { resetVersion: nextReset, updatedAt: nextReset };
     writeLocalRoomStore(state.roomCode, function () {
@@ -3611,15 +3641,23 @@
       state.rtdbRoomRef.set({ players: null, control: state.roomControl }).catch(function () {});
     }
     applyRemoteControl(state.roomControl);
-    showToast('已重置教室 ' + state.roomCode + ' 的破關速度榜！');
+    showToast('✅ 已重置教室 ' + state.roomCode + ' 的破關速度榜與全體紀錄！');
     if (state.modalType === 'teacher') renderModal();
   }
 
   function connectRoomSync(roomCode) {
     state.roomCode = sanitizeRoomCode(roomCode);
+    state.roomBaselineSynced = false;
+    state.resetConfirmOpen = false;
     const localStore = readLocalRoomStore(state.roomCode);
     state.remotePlayers = (localStore && localStore.players) ? { ...localStore.players } : {};
-    if (localStore && localStore.control) applyRemoteControl(localStore.control);
+    if (localStore && localStore.control) {
+      const localCtrlVer = Number(localStore.control.resetVersion || 0);
+      state.roomControl = { resetVersion: localCtrlVer, updatedAt: Number(localStore.control.updatedAt || 0) };
+      if (!state.started) {
+        state.localResetVersion = Math.max(Number(state.localResetVersion || 0), localCtrlVer);
+      }
+    }
 
     if (state.broadcastChannel) {
       try { state.broadcastChannel.close(); } catch (_err) {}
@@ -3653,13 +3691,23 @@
         state.rtdbRoomRef.on('value', function (snapshot) {
           const roomData = snapshot.val() || {};
           const incomingPlayers = (roomData.players && typeof roomData.players === 'object') ? roomData.players : {};
+          const wasBaselineSynced = !!state.roomBaselineSynced;
+          state.roomBaselineSynced = true;
           state.remotePlayers = { ...incomingPlayers };
           writeLocalRoomStore(state.roomCode, function (store) {
             store.players = { ...incomingPlayers };
             if (roomData.control) store.control = roomData.control;
             return store;
           });
-          if (roomData.control) applyRemoteControl(roomData.control);
+          if (roomData.control) {
+            if (!wasBaselineSynced) {
+              const baseVer = Number(roomData.control.resetVersion || 0);
+              state.roomControl = { resetVersion: baseVer, updatedAt: Number(roomData.control.updatedAt || 0) };
+              state.localResetVersion = Math.max(Number(state.localResetVersion || 0), baseVer);
+            } else {
+              applyRemoteControl(roomData.control);
+            }
+          }
           if (state.modalType === 'teacher' || state.modalType === 'victory') renderModal();
         });
       } catch (_err) {}
@@ -4252,6 +4300,30 @@
         return;
       }
       if (target.id === 'resetRpgRoomBtn') {
+        if (!state.isTeacherMode) {
+          showToast('🔒 僅教師管理模式可重置房間！');
+          return;
+        }
+        state.resetConfirmOpen = !state.resetConfirmOpen;
+        renderModal();
+        const pinEl = document.getElementById('resetConfirmPinInput');
+        if (pinEl) pinEl.focus();
+        return;
+      }
+      if (target.id === 'cancelResetRpgRoomBtn') {
+        state.resetConfirmOpen = false;
+        renderModal();
+        return;
+      }
+      if (target.id === 'confirmResetRpgRoomBtn') {
+        const pinEl = document.getElementById('resetConfirmPinInput');
+        const entered = String((pinEl && pinEl.value) || '').trim().toUpperCase();
+        const expected = String(state.roomCode || '').trim().toUpperCase();
+        if (!entered || entered !== expected) {
+          showToast('❌ 密碼錯誤！請輸入目前教室房號「' + state.roomCode + '」才能清空！');
+          if (pinEl) { pinEl.focus(); pinEl.select(); }
+          return;
+        }
         executeResetRoom();
         return;
       }
@@ -4372,6 +4444,7 @@
     buildWorldMap();
 
     const params = new URLSearchParams(window.location.search);
+    state.isTeacherMode = params.get('mode') === 'teacher';
     const defaultRoom = (state.data.meta && state.data.meta.recommendedRoomCode) || '607';
     let saved = null;
     try {
@@ -4459,7 +4532,7 @@
       }
     }
 
-    if (params.get('mode') === 'teacher') {
+    if (state.isTeacherMode) {
       openModal('teacher');
     }
 
