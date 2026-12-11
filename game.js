@@ -503,6 +503,8 @@
     isTeacherMode: false,
     resetConfirmOpen: false,
     roomBaselineSynced: false,
+    availableRooms: [],
+    roomsLoading: false,
     remotePlayers: {},
     roomControl: { resetVersion: 0, updatedAt: 0 },
     localResetVersion: 0,
@@ -2906,6 +2908,77 @@
     }
   }
 
+  function collectLocalRoomCodes() {
+    const set = {};
+    if (state.roomCode) set[state.roomCode] = true;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(LOCAL_ROOM_PREFIX) === 0) {
+          const code = sanitizeRoomCode(k.slice(LOCAL_ROOM_PREFIX.length));
+          if (code) set[code] = true;
+        }
+      }
+    } catch (_err) {}
+    return Object.keys(set);
+  }
+
+  function sortRoomCodes(list) {
+    const uniq = {};
+    (list || []).forEach(function (r) {
+      const s = sanitizeRoomCode(r);
+      if (s) uniq[s] = true;
+    });
+    return Object.keys(uniq).sort(function (a, b) {
+      const na = /^\d+$/.test(a);
+      const nb = /^\d+$/.test(b);
+      if (na && nb) return Number(a) - Number(b);
+      if (na !== nb) return na ? -1 : 1;
+      return a.localeCompare(b, 'zh-Hant');
+    });
+  }
+
+  function buildExistingRoomsChipsHtml() {
+    const rooms = sortRoomCodes((state.availableRooms || []).concat([state.roomCode]));
+    if (!rooms.length && state.roomsLoading) {
+      return '<span style="font-size:0.82rem;color:rgba(248,246,238,0.68);">讀取雲端房號中…</span>';
+    }
+    return rooms.map(function (rc) {
+      const isCur = rc === state.roomCode;
+      return '<button type="button" class="dq-btn codex-partner-btn' + (isCur ? ' is-active' : '') + '" data-quick-room="' + escapeHtml(rc) + '" style="min-height:34px;padding:4px 11px;font-size:0.84rem;">' + escapeHtml(rc) + (isCur ? ' ✓' : '') + '</button>';
+    }).join('') + (state.roomsLoading ? '<span style="font-size:0.8rem;color:rgba(248,246,238,0.62);">更新中…</span>' : '');
+  }
+
+  function loadAvailableRooms() {
+    state.availableRooms = sortRoomCodes((state.availableRooms || []).concat(collectLocalRoomCodes()));
+    if (typeof fetch !== 'function') return;
+    state.roomsLoading = true;
+    fetch(FIREBASE_CONFIG.databaseURL + '/' + RTDB_BASE + '.json?shallow=true')
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        state.roomsLoading = false;
+        const remoteKeys = (data && typeof data === 'object') ? Object.keys(data) : [];
+        state.availableRooms = sortRoomCodes((state.availableRooms || []).concat(remoteKeys).concat(collectLocalRoomCodes()));
+        if (state.modalType === 'teacher') {
+          const bar = document.getElementById('existingRoomsBarChips');
+          const dl = document.getElementById('existingRoomsList');
+          if (bar) {
+            bar.innerHTML = buildExistingRoomsChipsHtml();
+            if (dl) {
+              dl.innerHTML = state.availableRooms.map(function (rc) {
+                return '<option value="' + escapeHtml(rc) + '"></option>';
+              }).join('');
+            }
+          } else {
+            renderModal();
+          }
+        }
+      })
+      .catch(function () {
+        state.roomsLoading = false;
+      });
+  }
+
   /* ---------- 《詩集筆記》圖鑑 / 教師速度榜 / QR / 通關彈窗 ---------- */
   function openModal(type, initialTab) {
     if (typeof state.resetAnalog === 'function') state.resetAnalog();
@@ -2915,6 +2988,7 @@
     }
     if (type === 'teacher') {
       state.resetConfirmOpen = false;
+      loadAvailableRooms();
     }
     state.modalType = type;
     renderModal();
@@ -3160,6 +3234,10 @@
           '</div>'
         : '';
 
+      const roomOptionsHtml = sortRoomCodes((state.availableRooms || []).concat([state.roomCode])).map(function (rc) {
+        return '<option value="' + escapeHtml(rc) + '"></option>';
+      }).join('');
+
       content.innerHTML = '<div class="modal-header">' +
         '<div>' +
           '<h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">👩‍🏫 教師即時戰況與破關速度榜（房號 ' + escapeHtml(state.roomCode) + '）</h2>' +
@@ -3167,12 +3245,17 @@
         '</div>' +
         '<button type="button" class="dq-btn" id="closeModalBtn">✕ 關閉</button>' +
       '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
-        '<input id="teacherRoomInput" class="dq-input" style="width:120px;min-height:44px;" value="' + escapeHtml(state.roomCode) + '">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<input id="teacherRoomInput" list="existingRoomsList" class="dq-input" style="width:120px;min-height:44px;" value="' + escapeHtml(state.roomCode) + '">' +
+        '<datalist id="existingRoomsList">' + roomOptionsHtml + '</datalist>' +
         '<button type="button" class="dq-btn" id="teacherSwitchRoomBtn" style="min-height:44px;">切換房號</button>' +
         '<button type="button" class="dq-btn dq-btn-primary" id="openQrFromTeacherBtn" style="min-height:44px;">📱 投影 QR Code</button>' +
         '<button type="button" class="dq-btn dq-btn-gold" id="exportRpgCsvBtn" style="min-height:44px;">📥 匯出破關速度 CSV</button>' +
         resetBtnHtml +
+      '</div>' +
+      '<div id="existingRoomsBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.52);border:1px solid rgba(246,210,101,0.35);">' +
+        '<span style="font-size:0.86rem;font-weight:800;color:var(--dq-gold-bright);">🏫 現有房號：</span>' +
+        '<div id="existingRoomsBarChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + buildExistingRoomsChipsHtml() + '</div>' +
       '</div>' +
       resetConfirmHtml +
       '<h3 style="margin:0 0 8px;color:var(--dq-gold-bright);">🏆 破關速度即時排行榜（越快通關名次越前）</h3>' +
@@ -4287,6 +4370,14 @@
       if (target.id === 'teacherSwitchRoomBtn') {
         const inp = document.getElementById('teacherRoomInput');
         connectRoomSync(inp ? inp.value : state.roomCode);
+        state.availableRooms = sortRoomCodes((state.availableRooms || []).concat([state.roomCode]));
+        renderModal();
+        showToast('已切換教師速度榜至房號 ' + state.roomCode);
+        return;
+      }
+      if (target.hasAttribute('data-quick-room')) {
+        const qRoom = target.getAttribute('data-quick-room');
+        connectRoomSync(qRoom);
         renderModal();
         showToast('已切換教師速度榜至房號 ' + state.roomCode);
         return;
