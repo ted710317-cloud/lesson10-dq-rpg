@@ -1151,33 +1151,33 @@ select {
 /* 對話窗覆蓋層（慢速邊玩邊讀控制列） */
 .dialog-overlay {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
   z-index: 12;
-  max-height: calc(100% - 24px);
+  max-height: calc(100% - 28px);
 }
 
 .dialog-box {
-  padding: 14px 18px;
-  min-height: 112px;
+  padding: 18px 22px;
+  min-height: 148px;
   max-height: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .dialog-main-row {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 16px;
 }
 
 .dialog-portrait-wrap {
-  width: 80px;
-  height: 80px;
+  width: 92px;
+  height: 92px;
   flex-shrink: 0;
   border-radius: 10px;
   border: 2px solid var(--dq-gold-bright);
@@ -1211,19 +1211,19 @@ select {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 2px 11px;
+  padding: 3px 13px;
   border-radius: 6px;
   background: var(--dq-gold);
   color: #141018;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 .dialog-text {
-  font-size: 1.05rem;
-  line-height: 1.85;
-  letter-spacing: 0.02em;
+  font-size: clamp(1.22rem, 1.8vw, 1.38rem);
+  line-height: 1.9;
+  letter-spacing: 0.03em;
   color: var(--dq-border);
 }
 
@@ -1233,7 +1233,7 @@ select {
   justify-content: space-between;
   gap: 8px 12px;
   flex-wrap: wrap;
-  padding-top: 8px;
+  padding-top: 10px;
   margin-top: 2px;
   border-top: 1px solid rgba(217, 155, 38, 0.3);
 }
@@ -1256,7 +1256,7 @@ select {
   border: 1.5px solid rgba(248, 246, 238, 0.38);
   color: var(--dq-border);
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 
@@ -1304,7 +1304,7 @@ select {
 .dialog-prompt {
   margin-left: auto;
   color: var(--dq-gold-bright);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
   white-space: nowrap;
   animation: dq-blink 0.9s steps(2, start) infinite;
@@ -1809,8 +1809,9 @@ select {
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  padding: 1px 6px;
-  margin: 0 2px;
+  padding: 1px 7px;
+  margin: 0 3px;
+  line-height: 1.35;
   border-radius: 6px;
   background: rgba(201, 74, 56, 0.24);
   border: 1px solid rgba(245, 198, 59, 0.65);
@@ -1821,7 +1822,7 @@ select {
 
 .zhuyin-tag {
   font-family: var(--font-sans);
-  font-size: 0.74em;
+  font-size: 0.76em;
   font-weight: 700;
   color: var(--dq-gold-bright);
   letter-spacing: 0;
@@ -2632,29 +2633,39 @@ select {
   .dialog-overlay {
     left: 8px;
     right: 8px;
-    bottom: 8px;
-    max-height: calc(100% - 16px);
+    bottom: 6px;
+    max-height: calc(100% - 12px);
+  }
+
+  .dialog-main-row {
+    gap: 10px;
   }
 
   .dialog-portrait-wrap {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
     padding: 2px;
   }
 
+  .dialog-speaker {
+    font-size: 0.8rem;
+    padding: 1px 9px;
+  }
+
   .dialog-box {
-    padding: 6px 10px;
-    min-height: 68px;
-    gap: 4px;
+    padding: 8px 12px;
+    min-height: 84px;
+    gap: 5px;
   }
 
   .dialog-text {
-    font-size: 0.84rem;
-    line-height: 1.42;
+    font-size: 1.02rem;
+    line-height: 1.55;
+    letter-spacing: 0.02em;
   }
 
   .dialog-footer {
-    padding-top: 4px;
+    padding-top: 5px;
     gap: 4px 8px;
   }
 
