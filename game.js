@@ -489,6 +489,7 @@
     summonPartnerId: 'self', // 'self' (主角親自上陣) | 'zhen' | monsterId
     codexOpenId: null,
     lastZoneId: null,
+    lastZoneVerseKey: null,
     wrongCount: 0,
 
     // UI 覆蓋層狀態
@@ -1634,8 +1635,19 @@
 
   let zoneVerseTimer = null;
 
+  function clearZoneVerseBanner() {
+    if (zoneVerseTimer) {
+      clearTimeout(zoneVerseTimer);
+      zoneVerseTimer = null;
+    }
+    state.lastZoneId = null;
+    state.lastZoneVerseKey = null;
+    const banner = document.getElementById('zoneVerseToast');
+    if (banner) banner.classList.remove('is-visible', 'is-center', 'is-docked');
+  }
+
   function showZoneVerseBanner(z) {
-    if (!z || z.id === state.lastZoneId) return;
+    if (!z) return;
     state.lastZoneId = z.id;
     const map = state.chapter === 2
       ? {
@@ -1653,9 +1665,14 @@
         };
     const info = map[z.id];
     if (!info) return;
+    const verseKey = state.chapter + ':' + info.couplet + ':' + info.line;
     const viewport = document.querySelector('.game-viewport');
     if (!viewport) return;
     let banner = document.getElementById('zoneVerseToast');
+    if (banner && state.lastZoneVerseKey === verseKey && banner.classList.contains('is-visible')) {
+      return;
+    }
+    state.lastZoneVerseKey = verseKey;
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'zoneVerseToast';
@@ -1664,13 +1681,17 @@
     }
     banner.innerHTML = '<span class="zone-verse-couplet">' + escapeHtml(info.couplet) + '</span>' +
       '<span class="zone-verse-line">' + escapeHtml(info.line) + '</span>';
-    banner.classList.remove('is-visible');
+    banner.classList.remove('is-visible', 'is-center', 'is-docked');
     void banner.offsetWidth;
-    banner.classList.add('is-visible');
+    banner.classList.add('is-visible', 'is-center');
     if (zoneVerseTimer) clearTimeout(zoneVerseTimer);
     zoneVerseTimer = setTimeout(function () {
-      if (banner) banner.classList.remove('is-visible');
-    }, 2200);
+      zoneVerseTimer = null;
+      if (banner && banner.classList.contains('is-visible')) {
+        banner.classList.remove('is-center');
+        banner.classList.add('is-docked');
+      }
+    }, 1800);
   }
 
   function finishStep(nowMs, overshoot) {
@@ -2791,7 +2812,7 @@
     state.answeredQIds = {};
     state.askedQIds = {};
     state.codexOpenId = null;
-    state.lastZoneId = null;
+    clearZoneVerseBanner();
     state.wrongCount = 0;
     state.status = 'exploring';
     state.clearedAt = null;
@@ -2822,7 +2843,11 @@
         ch === 2
           ? '提示：隨時可點「📜 筆記」查看「📖 習作註釋與語譯」，邊讀註釋邊破關！'
           : '請依順序探索收集 8 枚《詩意碎片》！'
-      ], null, '__hero__');
+      ], function () {
+        showZoneVerseBanner(getZoneInfo(state.px, state.py));
+      }, '__hero__');
+    } else if (state.started) {
+      showZoneVerseBanner(getZoneInfo(state.px, state.py));
     }
   }
 
@@ -3689,7 +3714,7 @@
       state.wrongQIds = {};
       state.summonPartnerId = 'self';
       state.codexOpenId = null;
-      state.lastZoneId = null;
+      clearZoneVerseBanner();
       state.status = 'exploring';
       state.startedAt = Date.now();
       state.elapsedSec = 0;
@@ -3829,7 +3854,7 @@
     state.wrongQIds = {};
     state.summonPartnerId = 'self';
     state.codexOpenId = null;
-    state.lastZoneId = null;
+    clearZoneVerseBanner();
     state.wrongCount = 0;
     state.status = 'exploring';
     state.startedAt = Date.now();
@@ -3873,7 +3898,8 @@
     saveAndSyncPlayer();
     updateHud();
 
-    // 若開局尚未拿任何線索，彈出親切的冒險導引對話
+    clearZoneVerseBanner();
+    // 若開局尚未拿任何線索，彈出親切的冒險導引對話；讀完後於正中央呈現首聯字幕並常駐上方
     if (Object.keys(state.cluesFound).length === 0) {
       openDialog(state.chapter === 2 ? '第二大關・杜甫《江村》' : '故人邀請函', [
         (state.data.meta && state.data.meta.openingNarration) ||
@@ -3881,7 +3907,11 @@
         state.chapter === 2
           ? '提示：隨時可點「📜 筆記」查看「📖 習作註釋與語譯」，依序挑戰浣花溪渡口 ➔ 堂上燕鷗 ➔ 老妻棋局・故人祿米！'
           : '路線指引：1.襄陽東門出城 ➔ 2.北上綠樹青山過木橋 ➔ 3.南下開軒面場圃・話桑麻 ➔ 4.東側重陽花橋北上菊花田與故人莊！'
-      ], null, '__hero__');
+      ], function () {
+        showZoneVerseBanner(getZoneInfo(state.px, state.py));
+      }, '__hero__');
+    } else {
+      showZoneVerseBanner(getZoneInfo(state.px, state.py));
     }
   }
 
