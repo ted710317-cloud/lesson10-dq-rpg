@@ -2445,7 +2445,7 @@
         '</div>' +
       '</div>';
     } else if (b.phase === 'attack_anim' && b.attackAnim) {
-      bodyHtml = '<div class="battle-quiz-panel dq-window">' +
+      bodyHtml = '<div class="battle-anim-panel dq-window">' +
         '<div style="font-weight:800;font-size:1.05rem;color:var(--dq-gold-bright);text-align:center;">✨ ' + escapeHtml(getActiveHeroName()) + ' 施展「' + escapeHtml(b.attackAnim.moveName) + '」！</div>' +
       '</div>';
     } else if (b.phase === 'feedback' && b.lastFeedback) {

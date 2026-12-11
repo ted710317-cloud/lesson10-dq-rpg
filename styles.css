@@ -1386,7 +1386,7 @@ select {
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
 }
 
-.battle-overlay:has(.battle-quiz-panel) .monster-stage {
+.battle-overlay:has(.battle-quiz-panel):not(:has(.battle-fx-stage)) .monster-stage {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: center;
@@ -1394,16 +1394,16 @@ select {
   gap: 8px 14px;
 }
 
-.battle-overlay:has(.battle-quiz-panel) .monster-hp-bar { width: 140px; }
-.battle-overlay:has(.battle-quiz-panel) .monster-canvas { width: 76px; height: 76px; }
+.battle-overlay:has(.battle-quiz-panel):not(:has(.battle-fx-stage)) .monster-hp-bar { width: 140px; }
+.battle-overlay:has(.battle-quiz-panel):not(:has(.battle-fx-stage)) .monster-canvas { width: 76px; height: 76px; }
 
 .battle-overlay:has(.battle-fx-stage) .monster-stage {
-  min-height: 176px;
+  min-height: 196px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 
 .battle-overlay:has(.battle-fx-stage) .monster-header,
@@ -1414,9 +1414,11 @@ select {
 }
 
 .battle-overlay:has(.battle-fx-stage) .monster-canvas {
+  width: 112px;
+  height: 112px;
   margin-left: auto;
-  margin-right: 24px;
-  margin-top: 8px;
+  margin-right: 26px;
+  margin-top: 10px;
   position: relative;
   z-index: 2;
 }
@@ -1516,9 +1518,9 @@ select {
 .attack-sprint-hero {
   position: absolute;
   left: 36%;
-  bottom: 10px;
-  width: 56px;
-  height: 56px;
+  bottom: 12px;
+  width: 70px;
+  height: 70px;
   object-fit: contain;
   z-index: 3;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
@@ -1738,7 +1740,8 @@ select {
 .dq-cmd-btn { justify-content: flex-start; padding: 10px 14px; }
 .dq-cmd-btn.is-active { border-color: var(--dq-gold-bright); background: #243044; }
 
-.battle-quiz-panel {
+.battle-quiz-panel,
+.battle-anim-panel {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -2744,7 +2747,10 @@ select {
   .battle-overlay:has(.battle-fx-stage) .monster-stage {
     flex-direction: column;
     align-items: stretch;
-    min-height: 90px;
+    justify-content: flex-start;
+    flex: 1 1 auto;
+    min-height: 126px;
+    padding-bottom: 4px;
   }
 
   .battle-overlay:has(.battle-fx-stage) .battle-log-box {
@@ -2752,51 +2758,57 @@ select {
   }
 
   .battle-overlay:has(.battle-fx-stage) .monster-canvas {
-    width: 46px;
-    height: 46px;
-    margin-right: 12px;
-    margin-top: 2px;
+    width: 66px;
+    height: 66px;
+    margin-right: 16px;
+    margin-top: 6px;
+  }
+
+  .battle-anim-panel {
+    padding: 5px 10px;
   }
 
   .attack-cutin-banner {
-    padding: 3px 10px 3px 6px;
-    max-height: 58px;
-    bottom: 4px;
+    padding: 4px 10px 4px 6px;
+    max-height: 56px;
+    bottom: 6px;
   }
 
   .attack-cutin-portrait {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
   }
 
   .attack-cutin-move {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
 
   .attack-cutin-tier {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     padding: 1px 7px;
   }
 
   .attack-sprint-hero {
-    width: 36px;
-    height: 36px;
+    left: 40%;
+    bottom: 10px;
+    width: 48px;
+    height: 48px;
   }
 
   .damage-float {
-    top: 28px;
-    right: 10px;
-    font-size: 1.05rem;
+    top: 24px;
+    right: 12px;
+    font-size: 1.12rem;
   }
 
   .damage-float.is-crit {
-    font-size: 1.18rem;
+    font-size: 1.26rem;
   }
 
   .damage-float-sub {
-    top: 56px;
-    right: 10px;
-    font-size: 0.78rem;
+    top: 50px;
+    right: 12px;
+    font-size: 0.8rem;
   }
 
   .summon-magic-ring {
@@ -2998,7 +3010,31 @@ body.theme-chapter-2 .seal-stamp {
 
   .attack-cutin-banner,
   .attack-sprint-hero,
-  .damage-float {
+  .attack-slash-svg,
+  .attack-seal-stamp,
+  .damage-float,
+  .damage-float-sub,
+  .summon-magic-ring {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .attack-cutin-banner {
+    transform: skewX(-6deg) !important;
+  }
+
+  .attack-sprint-hero {
+    transform: translateX(64px) !important;
+  }
+
+  .attack-sprint-hero.is-monster-ally {
+    transform: translateX(64px) scaleX(-1) !important;
+  }
+
+  .damage-float,
+  .damage-float-sub,
+  .attack-seal-stamp,
+  .summon-magic-ring {
     transform: none !important;
   }
 }
