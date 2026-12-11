@@ -994,7 +994,7 @@ select {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 6px 9px;
+  padding: 4px 8px;
   border-radius: 10px;
   border: 2px solid rgba(248, 246, 238, 0.35);
   background: rgba(16, 22, 34, 0.88);
@@ -1016,10 +1016,10 @@ select {
 }
 
 .hero-thumb-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(245, 198, 59, 0.55);
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(245, 198, 59, 0.62);
   background: radial-gradient(circle at 50% 45%, #2B4C48, #142228);
   display: flex;
   align-items: center;
@@ -1034,8 +1034,8 @@ select {
 
 .hero-thumb-canvas,
 .hero-thumb-img {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
   image-rendering: auto;
 }
@@ -1077,8 +1077,8 @@ select {
 }
 
 .victory-hero-portrait {
-  width: 92px;
-  height: 106px;
+  width: 116px;
+  height: 128px;
   object-fit: contain;
   image-rendering: auto;
   filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
@@ -1215,8 +1215,8 @@ select {
 }
 
 .dialog-portrait-wrap {
-  width: 92px;
-  height: 92px;
+  width: 118px;
+  height: 118px;
   flex-shrink: 0;
   border-radius: 10px;
   border: 2px solid var(--dq-gold-bright);
@@ -1518,8 +1518,8 @@ select {
 }
 
 .attack-cutin-portrait {
-  width: 72px;
-  height: 72px;
+  width: 92px;
+  height: 92px;
   object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
@@ -1558,8 +1558,8 @@ select {
   position: absolute;
   left: 36%;
   bottom: 12px;
-  width: 70px;
-  height: 70px;
+  width: 92px;
+  height: 92px;
   object-fit: contain;
   z-index: 3;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
@@ -2642,13 +2642,13 @@ select {
   }
 
   .hero-thumb-box {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
   }
 
   .hero-thumb-img {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
   }
 
   .hero-card-title {
@@ -2684,9 +2684,9 @@ select {
   }
 
   .dialog-portrait-wrap {
-    width: 52px;
-    height: 52px;
-    padding: 2px;
+    width: 70px;
+    height: 70px;
+    padding: 3px;
   }
 
   .dialog-speaker {
@@ -2826,13 +2826,13 @@ select {
 
   .attack-cutin-banner {
     padding: 4px 10px 4px 6px;
-    max-height: 56px;
+    max-height: 64px;
     bottom: 6px;
   }
 
   .attack-cutin-portrait {
-    width: 42px;
-    height: 42px;
+    width: 54px;
+    height: 54px;
   }
 
   .attack-cutin-move {
@@ -2846,9 +2846,9 @@ select {
 
   .attack-sprint-hero {
     left: 40%;
-    bottom: 10px;
-    width: 48px;
-    height: 48px;
+    bottom: 8px;
+    width: 62px;
+    height: 62px;
   }
 
   .damage-float {

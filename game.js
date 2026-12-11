@@ -33,7 +33,7 @@
   const MAP_W = 42;
   const MAP_H = 26;
   const SRC_TILE = 16;
-  const DRAW_TILE = 64; // 4x HD-2D 畫布縮放（1280x800，維持 20 x 12.5 格視野，地圖維持銳利像素、人物高精度渲染）
+  const DRAW_TILE = 80; // 5x HD-2D 畫布縮放（1280x800，16 x 10 格特寫視野，地圖銳利、角色人物與 NPC 放大清晰呈現）
   const CANVAS_W = 1280;
   const CANVAS_H = 800;
   const STEP_DURATION_MS = 165;
@@ -1417,15 +1417,15 @@
     state.interactables.forEach(function (it) {
       const sx = Math.round((it.x - camX) * DRAW_TILE);
       const sy = Math.round((it.y - camY) * DRAW_TILE);
-      if (sx < -DRAW_TILE || sx > CANVAS_W || sy < -DRAW_TILE || sy > CANVAS_H) return;
+      if (sx < -DRAW_TILE * 2 || sx > CANVAS_W + DRAW_TILE || sy < -DRAW_TILE * 2 || sy > CANVAS_H + DRAW_TILE) return;
 
       const npcImg = it.spriteKey && (state.hd.npcSprites[it.spriteKey] || state.sprites.npcs[it.spriteKey]);
       if (npcImg) {
         const isHdNpc = !!(it.spriteKey && state.hd.npcSprites[it.spriteKey]);
-        const drawSize = isHdNpc ? Math.round(DRAW_TILE * 1.24) : Math.round(DRAW_TILE * 1.06);
+        const drawSize = isHdNpc ? Math.round(DRAW_TILE * 1.72) : Math.round(DRAW_TILE * 1.38);
         const nx = Math.round(sx + (DRAW_TILE - drawSize) / 2);
-        const ny = Math.round(sy + (DRAW_TILE - drawSize) + (isHdNpc ? 2 : 0));
-        drawEntityWithShadow(npcImg, nx, ny, drawSize, drawSize, sy + DRAW_TILE - 4, Math.round(DRAW_TILE * 0.3), 0);
+        const ny = Math.round(sy + (DRAW_TILE - drawSize) + (isHdNpc ? 4 : 0));
+        drawEntityWithShadow(npcImg, nx, ny, drawSize, drawSize, sy + DRAW_TILE - 3, Math.round(DRAW_TILE * 0.39), 0);
       }
 
       // 尚未收集的線索、未讀國學石碑或破關後的老友顯示閃光提示
@@ -1449,7 +1449,7 @@
       const mImg = state.hd.monsterSprites[mm.monsterId] || state.sprites.monsters[mm.monsterId];
       if (mImg) {
         const isBossSprite = mm.monsterId === 'boss_chrysanthemum' || mm.monsterId === 'boss_jiangcun';
-        const drawSize = isBossSprite ? Math.round(DRAW_TILE * 1.44) : Math.round(DRAW_TILE * 1.15);
+        const drawSize = isBossSprite ? Math.round(DRAW_TILE * 1.88) : Math.round(DRAW_TILE * 1.56);
         const offset = (DRAW_TILE - drawSize) / 2;
         const bob = sparklePhase ? 0 : -4;
         drawEntityWithShadow(mImg, Math.round(sx + offset), Math.round(sy + offset + bob), drawSize, drawSize, sy + DRAW_TILE - 3, Math.round(drawSize * 0.34), 0);
@@ -1468,13 +1468,13 @@
     const activeHeroKey = getActiveHeroKey();
     const hdHeroDirImg = state.hd.heroSprites[activeHeroKey] && state.hd.heroSprites[activeHeroKey][state.dir];
     if (hdHeroDirImg) {
-      const drawSize = Math.round(DRAW_TILE * 1.28);
-      const walkBob = state.moving ? (state.stepFrame % 2 === 1 ? -5 : 0) : 0;
+      const drawSize = Math.round(DRAW_TILE * 1.78);
+      const walkBob = state.moving ? (state.stepFrame % 2 === 1 ? -6 : 0) : 0;
       const walkTilt = state.moving ? (state.stepFrame % 2 === 1 ? 0.045 : -0.045) : 0;
       const hx = Math.round((visX - camX) * DRAW_TILE + (DRAW_TILE - drawSize) / 2);
-      const hy = Math.round((visY - camY) * DRAW_TILE + (DRAW_TILE - drawSize) + 2 + walkBob);
-      const groundY = Math.round((visY - camY) * DRAW_TILE + DRAW_TILE - 4);
-      drawEntityWithShadow(hdHeroDirImg, hx, hy, drawSize, drawSize, groundY, Math.round(DRAW_TILE * 0.31), walkTilt);
+      const hy = Math.round((visY - camY) * DRAW_TILE + (DRAW_TILE - drawSize) + 4 + walkBob);
+      const groundY = Math.round((visY - camY) * DRAW_TILE + DRAW_TILE - 3);
+      drawEntityWithShadow(hdHeroDirImg, hx, hy, drawSize, drawSize, groundY, Math.round(DRAW_TILE * 0.4), walkTilt);
     } else {
       const useZhenHero = state.heroId === 'zhen' && state.sprites.zhen && state.sprites.zhen.down && state.sprites.zhen.down.length;
       const heroSpriteSet = useZhenHero
@@ -1506,7 +1506,7 @@
         ]
       : [
           { x: 6, y: 14, text: '1. 襄陽城', isVerse: false },
-          { x: 11, y: 18, text: '東城門 ➔', isVerse: false },
+          { x: 12.1, y: 18, text: '東城門 ➔', isVerse: false },
           { x: 12, y: 9, text: '2. 綠樹村邊合', isVerse: true },
           { x: 14, y: 4, text: '青山郭外斜 ➔', isVerse: true },
           { x: 21, y: 4, text: '青山木橋', isVerse: false },
